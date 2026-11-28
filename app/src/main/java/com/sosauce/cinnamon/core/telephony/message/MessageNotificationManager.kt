@@ -1,6 +1,5 @@
 package com.sosauce.cinnamon.core.telephony.message
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -8,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
@@ -24,13 +22,9 @@ import com.sosauce.cinnamon.core.utils.CuteIntents
 import com.sosauce.cinnamon.core.utils.RESULT_KEY
 import com.sosauce.cinnamon.core.utils.THREAD_ID
 import com.sosauce.cinnamon.core.utils.getAddressFromThreadId
-import com.sosauce.cinnamon.features.messaging.data.repository.ConversationsRepository
-import com.sosauce.cinnamon.features.messaging.domain.name
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MessageNotificationManager(
     private val context: Context,
@@ -38,8 +32,7 @@ class MessageNotificationManager(
     private val scope: CoroutineScope,
     private val notificationManager: NotificationManager,
     private val numberLookup: NumberLookup,
-    private val userPreferences: UserPreferences,
-    private val conversationsRepository: ConversationsRepository
+    private val userPreferences: UserPreferences
 ) {
 
     private val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -67,17 +60,15 @@ class MessageNotificationManager(
         val messageStyle =
             NotificationCompat.MessagingStyle.Message(message, System.currentTimeMillis(), person)
 
-        scope.launch {
-            threadIdAsNotif?.let { notification ->
-                val activeStyle = NotificationCompat.MessagingStyle
-                    .extractMessagingStyleFromNotification(notification.notification)
-                    ?.addMessage(messageStyle)
-                notificationManager.notify(
-                    threadId.toInt(),
-                    messageNotificationBuilder(threadId, getOrCreateThreadChannel(threadId), activeStyle)
-                        .build()
-                )
-            }
+        threadIdAsNotif?.let { notification ->
+            val activeStyle = NotificationCompat.MessagingStyle
+                .extractMessagingStyleFromNotification(notification.notification)
+                ?.addMessage(messageStyle)
+            notificationManager.notify(
+                threadId.toInt(),
+                messageNotificationBuilder(threadId, activeStyle)
+                    .build()
+            )
         }
         scope.launch {
             cuteTelephonyManager.sendMessage(
@@ -121,8 +112,6 @@ class MessageNotificationManager(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val channelId = getOrCreateThreadChannel(threadId)
-
         val appLockEnabled = userPreferences.appLockEnabled.first()
 
         // app lock disables certain things about message notif
@@ -150,7 +139,7 @@ class MessageNotificationManager(
 
             notificationManager.notify(
                 threadId.toInt(),
-                NotificationCompat.Builder(context, channelId)
+                NotificationCompat.Builder(context, INCOMING_MESSAGES_CHANNEL_ID)
                     .setSmallIcon(R.drawable.app_icon)
                     .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -185,14 +174,14 @@ class MessageNotificationManager(
 
             notificationManager.notify(
                 threadId.toInt(),
-                messageNotificationBuilder(threadId, channelId, activeStyle, otp)
+                messageNotificationBuilder(threadId, activeStyle, otp)
                     .setContentIntent(pendingIntent)
                     .setAutoCancel(true)
                     .build()
             )
         } ?: notificationManager.notify(
             threadId.toInt(),
-            messageNotificationBuilder(threadId, channelId, notificationStyle, otp)
+            messageNotificationBuilder(threadId, notificationStyle, otp)
                 .addAction(markAsReadAction(threadId))
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
@@ -205,12 +194,12 @@ class MessageNotificationManager(
      */
     private fun messageNotificationBuilder(
         threadId: Long,
-        channelId: String,
         style: NotificationCompat.Style?,
         otp: String? = null
     ): NotificationCompat.Builder {
-        return NotificationCompat.Builder(context, channelId)
+        return NotificationCompat.Builder(context, INCOMING_MESSAGES_CHANNEL_ID)
             .setContentIntent(contentIntent)
+            .setChannelId(INCOMING_MESSAGES_CHANNEL_ID)
             .setSmallIcon(R.drawable.app_icon)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -282,68 +271,9 @@ class MessageNotificationManager(
 
     fun clearThreadNotifications(threadId: Long) = notificationManager.cancel(threadId.toInt())
 
-    suspend fun openConversationNotificationSettings(threadId: Long) {
-        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            putExtra(Settings.EXTRA_CHANNEL_ID, getOrCreateThreadChannel(threadId))
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
-
-    fun removeConversations(threadIds: List<Long>) {
-        threadIds.forEach { threadId ->
-            notificationManager.cancel(threadId.toInt())
-            notificationManager.deleteNotificationChannel(threadChannelId(threadId))
-        }
-    }
-
-    /**
-     * Creates the thread's own channel from the incoming messages channel's defaults, or renames it if it exists
-     * @return the thread's channel id
-     */
-    private suspend fun getOrCreateThreadChannel(threadId: Long): String {
-        val participants = withContext(Dispatchers.IO) {
-            conversationsRepository.fetchParticipantsForThreadId(threadId)
-        }
-        val name = participants.name().ifEmpty { context.getString(R.string.unknown) }
-        val channelId = threadChannelId(threadId)
-
-        val channel = notificationManager.getNotificationChannel(channelId)
-            ?: buildThreadChannel(channelId, name)
-        channel.name = name
-        notificationManager.createNotificationChannel(channel)
-
-        return channelId
-    }
-
-    private fun buildThreadChannel(
-        channelId: String,
-        name: String
-    ): NotificationChannel {
-        val parent = notificationManager.getNotificationChannel(INCOMING_MESSAGES_CHANNEL_ID)
-        return NotificationChannel(
-            channelId,
-            name,
-            parent?.importance ?: NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            group = MESSAGES_GROUP
-            parent?.let {
-                setSound(it.sound, it.audioAttributes)
-                enableVibration(it.shouldVibrate())
-                vibrationPattern = it.vibrationPattern
-                enableLights(it.shouldShowLights())
-                lightColor = it.lightColor
-            }
-        }
-    }
-
-    private fun threadChannelId(threadId: Long) = "$THREAD_CHANNEL_PREFIX$threadId"
-
     companion object {
         const val INCOMING_MESSAGES_CHANNEL_ID = "incoming_messages_channel"
         const val MESSAGES_GROUP = "messages_group"
-        private const val THREAD_CHANNEL_PREFIX = "thread_channel_"
 
         /** Marks notifications posted while the app lock hides message content */
         private const val EXTRA_CONTENT_HIDDEN = "com.sosauce.cinnamon.CONTENT_HIDDEN"
