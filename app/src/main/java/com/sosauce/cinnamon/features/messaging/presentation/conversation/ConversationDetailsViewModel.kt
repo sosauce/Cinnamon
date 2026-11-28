@@ -259,7 +259,10 @@ class ConversationDetailsViewModel(
 
 
     fun deleteConversation() =
-        viewModelScope.launch(Dispatchers.IO) { messagesRepository.deleteConversation(threadId) }
+        viewModelScope.launch(Dispatchers.IO) {
+            messagesRepository.deleteConversation(threadId)
+            messageNotificationManager.forgetConversations(listOf(threadId))
+        }
 
     fun handleConversationSettingsActions(action: ConversationSettingActions) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -296,6 +299,11 @@ class ConversationDetailsViewModel(
 
             is ConversationActions.ClearThreadNotifications -> messageNotificationManager.clearThreadNotifications(
                 threadId
+            )
+
+            is ConversationActions.OpenNotificationSettings -> messageNotificationManager.openNotificationSettings(
+                threadId,
+                action.conversationName
             )
 
             is ConversationActions.ToggleBlock -> {
@@ -455,6 +463,7 @@ data class SearchMatch(
 sealed interface ConversationActions {
     data object MarkAsRead : ConversationActions
     data object ClearThreadNotifications : ConversationActions
+    data class OpenNotificationSettings(val conversationName: String) : ConversationActions
     data class SendMessage(
         val addresses: List<String>,
         val message: String,
