@@ -19,6 +19,7 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
+import com.sosauce.cinnamon.core.datastore.rememberSwipeToRespond
 import com.sosauce.cinnamon.core.datastore.rememberUseSystemFont
 import com.sosauce.cinnamon.core.ui.anyDarkColorScheme
 import com.sosauce.cinnamon.core.ui.anyLightColorScheme
@@ -39,6 +40,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
     var incomingFullscreen by rememberIncomingCallFullscreen()
+    var swipeToRespond by rememberSwipeToRespond()
     val isSystemDark = isSystemInDarkTheme()
     val anyDark = anyDarkColorScheme()
     val anyLight = anyLightColorScheme()
@@ -143,6 +145,11 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             description = stringResource(R.string.incoming_call_fullscreen_desc),
             checked = incomingFullscreen,
             onCheckedChange = { incomingFullscreen = !incomingFullscreen }
+        )
+        SettingsSwitch(
+            title = stringResource(R.string.swipe_to_respond),
+            checked = swipeToRespond,
+            onCheckedChange = { swipeToRespond = !swipeToRespond }
         )
     }
 }

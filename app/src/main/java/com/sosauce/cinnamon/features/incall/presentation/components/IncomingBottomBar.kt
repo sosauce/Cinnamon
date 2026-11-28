@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberSwipeToRespond
 import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.features.incall.presentation.CallAction
 import com.sosauce.nekobites.animations.bouncySpec
@@ -45,6 +47,17 @@ fun IncomingBottomBar(
     hasOtherCall: Boolean = false // call waiting: offer hold & answer / end & answer
 ) {
     val haptics = LocalHapticFeedback.current
+    val swipeToRespond by rememberSwipeToRespond()
+    val answerLabel = stringResource(if (hasOtherCall) R.string.hold_and_answer else R.string.answer)
+    val answerIcon = if (hasOtherCall) R.drawable.pause_filled else R.drawable.phone_filled
+    val answer = {
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        onCallAction(if (hasOtherCall) CallAction.HoldAndAnswer else CallAction.AnswerCall)
+    }
+    val decline = {
+        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        onCallAction(CallAction.DeclineCall)
+    }
 
     Column(
         modifier = Modifier
@@ -55,73 +68,74 @@ fun IncomingBottomBar(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                    onCallAction(CallAction.DeclineCall)
-                },
-                shapes = ButtonDefaults.shapes(
-                    shape = RoundedCornerShape(50),
-                    pressedShape = RoundedCornerShape(20.dp)
-                ),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
+        if (swipeToRespond) {
+            SwipeToRespondBar(
+                answerLabel = answerLabel,
+                onAnswer = answer,
+                onDecline = decline,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        } else {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(64.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.hang_up_filled),
-                    contentDescription = stringResource(R.string.decline),
-                    modifier = Modifier.size(ButtonDefaults.MediumIconSize)
-                )
-                Text(
-                    text = stringResource(R.string.decline),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    modifier = Modifier.padding(start = 10.dp)
-                )
-            }
-
-            Button(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onCallAction(if (hasOtherCall) CallAction.HoldAndAnswer else CallAction.AnswerCall)
-                },
-                shapes = ButtonDefaults.shapes(
-                    shape = RoundedCornerShape(50),
-                    pressedShape = RoundedCornerShape(20.dp)
-                ),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(64.dp)
-            ) {
-                val answerLabel =
-                    stringResource(if (hasOtherCall) R.string.hold_and_answer else R.string.answer)
-                Icon(
-                    painter = painterResource(if (hasOtherCall) R.drawable.pause_filled else R.drawable.phone_filled),
-                    contentDescription = answerLabel,
-                    modifier = Modifier.size(ButtonDefaults.MediumIconSize)
-                )
-                Text(
-                    text = answerLabel,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    maxLines = 1,
+                Button(
+                    onClick = decline,
+                    shapes = ButtonDefaults.shapes(
+                        shape = RoundedCornerShape(50),
+                        pressedShape = RoundedCornerShape(20.dp)
+                    ),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
                     modifier = Modifier
-                        .padding(start = 10.dp)
-                        .basicMarquee()
-                )
+                        .weight(1f)
+                        .height(64.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.hang_up_filled),
+                        contentDescription = stringResource(R.string.decline),
+                        modifier = Modifier.size(ButtonDefaults.MediumIconSize)
+                    )
+                    Text(
+                        text = stringResource(R.string.decline),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        modifier = Modifier.padding(start = 10.dp)
+                    )
+                }
+
+                Button(
+                    onClick = answer,
+                    shapes = ButtonDefaults.shapes(
+                        shape = RoundedCornerShape(50),
+                        pressedShape = RoundedCornerShape(20.dp)
+                    ),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(64.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(answerIcon),
+                        contentDescription = answerLabel,
+                        modifier = Modifier.size(ButtonDefaults.MediumIconSize)
+                    )
+                    Text(
+                        text = answerLabel,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .basicMarquee()
+                    )
+                }
             }
         }
 

@@ -49,6 +49,7 @@ data object PreferencesKeys {
     val ENABLE_T9_DIALING = booleanPreferencesKey("ENABLE_T9_DIALING")
     val SORT_LOGS_ASCENDING = booleanPreferencesKey("SORT_LOGS_ASCENDING")
     val INCOMING_CALL_FULLSCREEN = booleanPreferencesKey("INCOMING_CALL_FULLSCREEN")
+    val SWIPE_TO_RESPOND = booleanPreferencesKey("SWIPE_TO_RESPOND")
     val PROXIMITY_SENSOR_IN_CALL = booleanPreferencesKey("PROXIMITY_SENSOR_IN_CALL")
     val ENABLE_PINCH_TO_ZOOM = booleanPreferencesKey("ENABLE_PINCH_TO_ZOOM")
     val CHAT_ZOOM_SCALE = floatPreferencesKey("CHAT_ZOOM_SCALE")
@@ -138,6 +139,10 @@ fun rememberSortLogsAscending() = rememberPreference(PreferencesKeys.SORT_LOGS_A
 @Composable
 fun rememberIncomingCallFullscreen() =
     rememberPreference(PreferencesKeys.INCOMING_CALL_FULLSCREEN, true)
+
+@Composable
+fun rememberSwipeToRespond() =
+    rememberPreference(PreferencesKeys.SWIPE_TO_RESPOND, false)
 
 @Composable
 fun rememberProximitySensorInCall() =
