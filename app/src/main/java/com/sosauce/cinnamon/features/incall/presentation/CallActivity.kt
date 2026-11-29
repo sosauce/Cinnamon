@@ -2,12 +2,16 @@ package com.sosauce.cinnamon.features.incall.presentation
 
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.telecom.CallAudioState
+import android.telephony.PhoneNumberUtils
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -18,14 +22,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.app.MainActivity
 import com.sosauce.cinnamon.core.datastore.rememberProximitySensorInCall
 import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.core.ui.components.dialogs.SimPickerDialog
 import com.sosauce.cinnamon.core.utils.APP_PACKAGE
 import com.sosauce.cinnamon.core.utils.createDefaultDialerIntent
+import com.sosauce.cinnamon.features.incall.presentation.components.PostCallSheet
 import com.sosauce.nekobites.helpers.ObserveAsEvents
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 class CallActivity : ComponentActivity() {
@@ -40,6 +51,10 @@ class CallActivity : ComponentActivity() {
             val callViewModel = koinViewModel<CallingViewModel>()
             val callUiState by callViewModel.state.collectAsStateWithLifecycle()
             val simPicker by callViewModel.simPicker.collectAsStateWithLifecycle()
+            val hasScratchpadNote = callViewModel.scratchpad.text.isNotBlank()
+            var savedToContact by remember { mutableStateOf(false) }
+            val clipboard = LocalClipboard.current
+            val scope = rememberCoroutineScope()
 
             // The calling state is still ENDED from the previous call until the call from the intent
             // is launched, don't finish meanwhile or the SIM picker would never show up
@@ -71,6 +86,27 @@ class CallActivity : ComponentActivity() {
                     }
 
                     is CallEvents.NoCallToShow -> finishAndRemoveTask()
+
+                    is CallEvents.ScratchpadSavedToContact -> {
+                        savedToContact = event.saved
+                        Toast.makeText(
+                            this@CallActivity,
+                            if (event.saved) R.string.saved_to_contact_notes else R.string.couldnt_save_to_contact_notes,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                    is CallEvents.OpenTextComposer -> {
+                        startActivity(
+                            Intent(
+                                Intent.ACTION_SENDTO,
+                                Uri.fromParts("smsto", PhoneNumberUtils.normalizeNumber(event.number), null),
+                                this@CallActivity,
+                                MainActivity::class.java
+                            ).putExtra("sms_body", event.note)
+                        )
+                        finish()
+                    }
                 }
             }
 
@@ -99,8 +135,10 @@ class CallActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(callUiState, simPicker, awaitingIntentCall) {
-                if (callUiState.callState == CallUiState.ENDED && simPicker == null && !awaitingIntentCall) {
+            val isPostCall = callUiState.callState == CallUiState.ENDED && hasScratchpadNote
+
+            LaunchedEffect(callUiState, simPicker, awaitingIntentCall, isPostCall) {
+                if (callUiState.callState == CallUiState.ENDED && simPicker == null && !awaitingIntentCall && !isPostCall) {
                     finishAndRemoveTask()
                 }
             }
@@ -123,7 +161,27 @@ class CallActivity : ComponentActivity() {
                 if (simPicker == null && !awaitingIntentCall) {
                     CallScreen(
                         onCallAction = callViewModel::handleCallAction,
-                        callUiState = callUiState
+                        callUiState = callUiState,
+                        scratchpad = callViewModel.scratchpad
+                    )
+                }
+
+                if (isPostCall) {
+                    PostCallSheet(
+                        scratchpad = callViewModel.scratchpad,
+                        canSaveToContact = callUiState.contactId != -1L && !savedToContact,
+                        canText = callUiState.number.isNotBlank(),
+                        onSaveToContact = { callViewModel.handleCallAction(CallAction.SaveScratchpadToContact) },
+                        onTextIt = { callViewModel.handleCallAction(CallAction.TextScratchpad) },
+                        onCopy = {
+                            val note = callViewModel.scratchpad.text.toString().trim()
+                            scope.launch {
+                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(note, note)))
+                            }
+                            Toast.makeText(this@CallActivity, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                        },
+                        onDone = { callViewModel.handleCallAction(CallAction.FinishPostCall(keepNote = true)) },
+                        onDiscard = { callViewModel.handleCallAction(CallAction.FinishPostCall(keepNote = false)) }
                     )
                 }
             }

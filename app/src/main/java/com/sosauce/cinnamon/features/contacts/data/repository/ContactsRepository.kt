@@ -132,6 +132,57 @@ class ContactsRepository(
         }
     }
 
+    suspend fun appendContactNote(
+        contactId: Long,
+        text: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        try {
+            val existingNote = resolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                arrayOf(ContactsContract.Data._ID, ContactsContract.CommonDataKinds.Note.NOTE),
+                "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+                arrayOf(contactId.toString(), ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE),
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getString(1).orEmpty() else null
+            }
+
+            if (existingNote != null) {
+                val (dataId, note) = existingNote
+                return@withContext resolver.update(
+                    ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId),
+                    contentValuesOf(
+                        ContactsContract.CommonDataKinds.Note.NOTE to if (note.isBlank()) text else "$note\n$text"
+                    ),
+                    null,
+                    null
+                ) > 0
+            }
+
+            val rawContactId = resolver.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                arrayOf(ContactsContract.RawContacts._ID),
+                "${ContactsContract.RawContacts.CONTACT_ID} = ? AND ${ContactsContract.RawContacts.DELETED} = 0",
+                arrayOf(contactId.toString()),
+                null
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                ?: return@withContext false
+
+            resolver.insert(
+                ContactsContract.Data.CONTENT_URI,
+                contentValuesOf(
+                    ContactsContract.Data.RAW_CONTACT_ID to rawContactId,
+                    ContactsContract.Data.MIMETYPE to ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+                    ContactsContract.CommonDataKinds.Note.NOTE to text
+                )
+            ) != null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
     private suspend fun getRingtoneName(ringtoneUri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
 

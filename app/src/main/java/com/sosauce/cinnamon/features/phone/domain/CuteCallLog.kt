@@ -18,7 +18,8 @@ data class CuteCallLog(
     val location: String?,
     val presentation: CallPresentation,
     val photo: Uri?,
-    val sim: CuteSimCard?
+    val sim: CuteSimCard?,
+    val note: String? = null
 ) {
     // in most case this should do it
     val hasContactAssociated: Boolean

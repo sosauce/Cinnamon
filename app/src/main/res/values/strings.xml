@@ -468,4 +468,13 @@
     <string name="send_to_voicemail">Send to voicemail</string>
     <string name="send_to_voicemail_error">Couldn\'t update voicemail setting</string>
     <string name="delete_contact_u_sure">Delete %1$s? This action cannot be undone.</string>
+    <string name="call_notes">Call notes</string>
+    <string name="scratchpad_placeholder">Jot something down…</string>
+    <string name="save_to_contact_notes">Save to contact notes</string>
+    <string name="saved_to_contact_notes">Saved to contact notes</string>
+    <string name="couldnt_save_to_contact_notes">Couldn\'t save to contact notes</string>
+    <string name="text_it_to_them">Text it to them</string>
+    <string name="copy_to_clipboard">Copy to clipboard</string>
+    <string name="view_note">View note</string>
+    <string name="done">Done</string>
 </resources>

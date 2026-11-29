@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +24,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -78,6 +82,7 @@ fun CallLogItem(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var showMoreOptions by remember { mutableStateOf(false) }
+    var showNote by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 0.95f else 1f
     )
@@ -157,6 +162,15 @@ fun CallLogItem(
                 )
             }
         }
+        if (callLog.note != null) {
+            add(
+                MoreOptions(
+                    onClick = { showNote = true },
+                    icon = R.drawable.note,
+                    text = R.string.view_note
+                )
+            )
+        }
         add(
             MoreOptions(
                 onClick = onDeleteCallLog,
@@ -167,6 +181,32 @@ fun CallLogItem(
         )
     }
 
+
+    if (showNote) {
+        AlertDialog(
+            onDismissRequest = { showNote = false },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.note),
+                    contentDescription = null
+                )
+            },
+            title = { Text(stringResource(R.string.call_notes)) },
+            text = {
+                SelectionContainer {
+                    Text(callLog.note.orEmpty())
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showNote = false },
+                    shapes = ButtonDefaults.shapes()
+                ) {
+                    Text(stringResource(R.string.done))
+                }
+            }
+        )
+    }
 
     CuteListItem(
         modifier = modifier
@@ -247,6 +287,27 @@ fun CallLogItem(
                     style = MaterialTheme.typography.bodySmallEmphasized.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                )
+            }
+        }
+        callLog.note?.let { note ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.note),
+                    contentDescription = stringResource(R.string.notes),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = note.replace('\n', ' '),
+                    style = MaterialTheme.typography.bodySmallEmphasized.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee()
                 )
             }
         }

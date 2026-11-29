@@ -50,6 +50,8 @@ import com.sosauce.cinnamon.features.messaging.presentation.customization.Themin
 import com.sosauce.cinnamon.features.messaging.presentation.starter.StartConversationViewModel
 import com.sosauce.cinnamon.features.phone.data.backup.CallLogsBackupRepository
 import com.sosauce.cinnamon.features.phone.data.backup.CallLogsImportRepository
+import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDatabase
+import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDetailsDao
 import com.sosauce.cinnamon.features.phone.data.repository.CallLogsRepository
 import com.sosauce.cinnamon.features.phone.data.repository.VoicemailsRepository
 import com.sosauce.cinnamon.features.incall.presentation.CallingViewModel
@@ -95,6 +97,14 @@ val appModule = module {
             klass = ContactSettingsDatabase::class.java,
             name = "contactSettingsEntity.db"
         ).addMigrations(MIGRATION_1_2_CONTACT_SETTINGS).build().dao
+    }
+
+    single<CallLogDetailsDao> {
+        Room.databaseBuilder(
+            context = androidContext(),
+            klass = CallLogDatabase::class.java,
+            name = "callLogs.db"
+        ).build().dao
     }
 
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }

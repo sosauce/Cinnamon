@@ -59,6 +59,7 @@ class CallingStateMapper(
         return CallingState(
             callState = primary.state.toUiState(),
             number = primary.number?.beautifyNumber().orEmpty(),
+            callStartMillis = primary.creationTimeMillis,
             displayName = primary.contactName,
             isMuted = audio.isMuted,
             isHolding = primary.state == CallState.HOLDING,

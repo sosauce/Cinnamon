@@ -14,6 +14,7 @@ data class CallInfo(
     val contactPhotoUri: Uri?,
     // Call lifecycle
     val state: CallState,
+    val creationTimeMillis: Long,
     val connectTimeMillis: Long?,
     val capabilities: CallCapabilities,
     // Call metadata

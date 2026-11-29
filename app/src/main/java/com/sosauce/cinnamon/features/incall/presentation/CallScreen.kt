@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -88,7 +89,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun CallScreen(
     onCallAction: (CallAction) -> Unit,
-    callUiState: CallingState
+    callUiState: CallingState,
+    scratchpad: TextFieldState
 ) {
     val isRinging = callUiState.callState == CallUiState.RINGING
     val isDialing = callUiState.callState == CallUiState.DIALING
@@ -140,7 +142,8 @@ fun CallScreen(
             } else {
                 CallBottomBar(
                     onCallAction = onCallAction,
-                    callUiState = callUiState
+                    callUiState = callUiState,
+                    scratchpad = scratchpad
                 )
             }
         }
@@ -485,6 +488,7 @@ private fun CallScreenPreviewRinging() {
     CinnamonTheme {
         CallScreen(
             onCallAction = {},
+            scratchpad = TextFieldState(),
             callUiState = CallingState(
                 number = "+1 555 0100",
                 displayName = "Ava Thompson",
@@ -504,6 +508,7 @@ private fun CallScreenPreviewOngoing() {
     CinnamonTheme {
         CallScreen(
             onCallAction = {},
+            scratchpad = TextFieldState(),
             callUiState = CallingState(
                 number = "+1 555 0100",
                 displayName = "Ava Thompson",
@@ -526,6 +531,7 @@ private fun CallScreenPreviewCallWaiting() {
     CinnamonTheme {
         CallScreen(
             onCallAction = {},
+            scratchpad = TextFieldState(),
             callUiState = CallingState(
                 number = "+1 555 0199",
                 displayName = "Bob Smith",

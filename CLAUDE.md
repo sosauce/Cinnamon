@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Stack
 
 - Kotlin, Jetpack Compose, Material 3 Expressive, Navigation 3, coroutines/Flow, Koin, DataStore Preferences, Room (KSP), WorkManager, NekoBites.
-- Contacts, call logs, SMS/MMS, SIMs and telephony go through Android platform APIs. Room only holds app-owned data, split across three databases: contact settings, conversation settings, scheduled messages (under each feature's `data/local/`).
+- Contacts, call logs, SMS/MMS, SIMs and telephony go through Android platform APIs. Room only holds app-owned data, split across four databases: contact settings, conversation settings, scheduled messages, call log details (under each feature's `data/local/`).
 
 ## Structure
 

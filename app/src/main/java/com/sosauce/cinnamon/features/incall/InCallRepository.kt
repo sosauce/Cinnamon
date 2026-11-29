@@ -194,6 +194,7 @@ class InCallRepository(
             contactName = details.contactNameApi30() ?: contact?.name,
             contactPhotoUri = details.contactPhotoApi34 ?: contact?.photo,
             state = state,
+            creationTimeMillis = details.creationTimeMillis,
             connectTimeMillis = connectTimeFor(id, details, state),
             capabilities = call.toCapabilities(),
             direction = call.toCallDirection(),
