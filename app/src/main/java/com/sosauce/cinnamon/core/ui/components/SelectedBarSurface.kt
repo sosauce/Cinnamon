@@ -208,7 +208,7 @@ fun ConversationsSelectedBar(
                     onClick = onPinThreads
                 ),
                 SelectedBarAction(
-                    icon = if (screen is Screen.ArchivedThreads) R.drawable.unarchive else R.drawable.archive,
+                    icon = if (screen is Screen.ArchivedThreads) R.drawable.unarchive_filled else R.drawable.archive_filled,
                     onClick = onArchiveThreads
                 ),
                 SelectedBarAction(

@@ -50,6 +50,7 @@ import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.menus.MoreOptionsMenu
+import com.sosauce.cinnamon.core.ui.components.menus.toSelectOverlayActions
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.MoreOptions
 import com.sosauce.cinnamon.features.phone.domain.CallPresentation
@@ -58,6 +59,7 @@ import com.sosauce.cinnamon.features.phone.domain.CuteCallLog
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
 import com.sosauce.nekobites.components.AnimatedSelectedIcon
+import com.sosauce.nekobites.components.SelectOverlayItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +70,7 @@ fun CallLogItem(
     modifier: Modifier = Modifier,
     callLog: CuteCallLog,
     isSelected: Boolean,
+    isInSelectionMode: Boolean,
     numberOfAppearance: Int,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -208,142 +211,149 @@ fun CallLogItem(
         )
     }
 
-    CuteListItem(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        onClick = onClick,
-        onLongClick = onLongClick,
-        leadingContent = {
-            AnimatedSelectedIcon(
-                isSelected = isSelected
-            ) {
-                DefaultContactIcon(
-                    firstLetter = callLog.displayName.firstOrNull(),
-                    contactPfp = callLog.photo
-                )
-            }
-        },
-        trailingContent = {
-            Row {
-                IconButton(
-                    onClick = { showMoreOptions = true },
-                    shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.semantics {
-                        contentDescription = moreOptionsDescription
-                    }
+    SelectOverlayItem(
+        modifier = modifier,
+        enabled = !isInSelectionMode,
+        actions = actions.toSelectOverlayActions(),
+        onSelect = onLongClick
+    ) { showOverlay ->
+        CuteListItem(
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+            onClick = onClick,
+            onLongClick = { if (isInSelectionMode) onLongClick() else showOverlay() },
+            leadingContent = {
+                AnimatedSelectedIcon(
+                    isSelected = isSelected
                 ) {
-                    AnimatedDrawable(
-                        drawable = AnimatedDrawableFile.MORE_VERT,
-                        atEnd = showMoreOptions
+                    DefaultContactIcon(
+                        firstLetter = callLog.displayName.firstOrNull(),
+                        contactPfp = callLog.photo
                     )
                 }
-
-                MoreOptionsMenu(
-                    expanded = showMoreOptions,
-                    onDismissRequest = { showMoreOptions = false },
-                    options = actions
-                )
-            }
-        }
-    ) {
-        Text(
-            text = if (numberOfAppearance <= 1) callLog.displayName else "${callLog.displayName} ($numberOfAppearance)",
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 1,
-            modifier = Modifier.basicMarquee()
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = iconColor,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = buildString {
-                        append(callLog.time)
-                        if (callLog.duration != null && (callLog.callType == CallType.INCOMING || callLog.callType == CallType.OUTGOING)) {
-                            append(" · ")
-                            append(callLog.duration)
+            },
+            trailingContent = {
+                Row {
+                    IconButton(
+                        onClick = { showMoreOptions = true },
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.semantics {
+                            contentDescription = moreOptionsDescription
                         }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .basicMarquee(),
-                    style = MaterialTheme.typography.bodyMediumEmphasized
-                )
-            }
-            callLog.location?.let { location ->
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    text = location,
-                    style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-            }
-        }
-        callLog.note?.let { note ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.note),
-                    contentDescription = stringResource(R.string.notes),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = note.replace('\n', ' '),
-                    style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    modifier = Modifier.basicMarquee()
-                )
-            }
-        }
-        callLog.sim?.let { sim ->
-            val simColor = sim.color?.let { Color(it) } ?: LocalContentColor.current
-            val contentColor = if (simColor.luminance() > 0.5f) Color.Black else Color.White
+                    ) {
+                        AnimatedDrawable(
+                            drawable = AnimatedDrawableFile.MORE_VERT,
+                            atEnd = showMoreOptions
+                        )
+                    }
 
+                    MoreOptionsMenu(
+                        expanded = showMoreOptions,
+                        onDismissRequest = { showMoreOptions = false },
+                        options = actions
+                    )
+                }
+            }
+        ) {
+            Text(
+                text = if (numberOfAppearance <= 1) callLog.displayName else "${callLog.displayName} ($numberOfAppearance)",
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                maxLines = 1,
+                modifier = Modifier.basicMarquee()
+            )
             Row(
-                modifier = Modifier
-                    .padding(
-                        vertical = 5.dp
-                    )
-                    .background(
-                        color = simColor,
-                        shape = CircleShape
-                    )
-                    .padding(
-                        horizontal = 10.dp,
-                        vertical = 7.dp
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.sim_card),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(17.dp)
-                )
-                Text(
-                    text = sim.name,
-                    style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                        color = contentColor
-                    ),
-                    modifier = Modifier.basicMarquee()
-                )
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = buildString {
+                            append(callLog.time)
+                            if (callLog.duration != null && (callLog.callType == CallType.INCOMING || callLog.callType == CallType.OUTGOING)) {
+                                append(" · ")
+                                append(callLog.duration)
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .basicMarquee(),
+                        style = MaterialTheme.typography.bodyMediumEmphasized
+                    )
+                }
+                callLog.location?.let { location ->
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        text = location,
+                        style = MaterialTheme.typography.bodySmallEmphasized.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+            }
+            callLog.note?.let { note ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.note),
+                        contentDescription = stringResource(R.string.notes),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = note.replace('\n', ' '),
+                        style = MaterialTheme.typography.bodySmallEmphasized.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee()
+                    )
+                }
+            }
+            callLog.sim?.let { sim ->
+                val simColor = sim.color?.let { Color(it) } ?: LocalContentColor.current
+                val contentColor = if (simColor.luminance() > 0.5f) Color.Black else Color.White
+
+                Row(
+                    modifier = Modifier
+                        .padding(
+                            vertical = 5.dp
+                        )
+                        .background(
+                            color = simColor,
+                            shape = CircleShape
+                        )
+                        .padding(
+                            horizontal = 10.dp,
+                            vertical = 7.dp
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.sim_card),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Text(
+                        text = sim.name,
+                        style = MaterialTheme.typography.labelMediumEmphasized.copy(
+                            color = contentColor
+                        ),
+                        modifier = Modifier.basicMarquee()
+                    )
+                }
             }
         }
     }

@@ -36,7 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,15 +51,19 @@ import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.ConversationsSelectedBar
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.utils.LazyListKeys
+import com.sosauce.cinnamon.core.utils.LocalScreen
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.Conversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.PinnedConversation
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.DeleteConversationsDialog
 import com.sosauce.cinnamon.setup.SetupDefaultMessageApp
 import com.sosauce.nekobites.animations.AnimatedFab
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.NoXFound
+import com.sosauce.nekobites.components.SelectOverlayAction
+import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
 import dev.chrisbanes.haze.ExperimentalHazeApi
@@ -168,7 +174,7 @@ fun SharedTransitionScope.ConversationsScreen(
                                 .selfAlignHorizontally()
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.archived_outlined),
+                                painter = painterResource(R.drawable.archive),
                                 contentDescription = null
                             )
                             Spacer(Modifier.width(5.dp))
@@ -220,7 +226,8 @@ fun LazyListScope.threadsList(
         sweetSelectState = sweetSelectState,
         onNavigate = onNavigate,
         sharedTransitionScope = sharedTransitionScope,
-        emptyState = emptyState
+        emptyState = emptyState,
+        onHandleConversationsAction = onHandleConversationsAction
     )
 }
 
@@ -242,7 +249,8 @@ fun LazyListScope.threadsList(
         sweetSelectState = sweetSelectState,
         onNavigate = onNavigate,
         sharedTransitionScope = sharedTransitionScope,
-        emptyState = emptyState
+        emptyState = emptyState,
+        onHandleConversationsAction = onHandleConversationsAction
     )
 }
 
@@ -256,7 +264,8 @@ private fun LazyListScope.threadsList(
     sweetSelectState: SweetSelectState<CuteConversation>,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
-    emptyState: @Composable () -> Unit
+    emptyState: @Composable () -> Unit,
+    onHandleConversationsAction: (ConversationsAction) -> Unit
 ) {
     item(LazyListKeys.PINNED_CONVERSATIONS) {
         LazyRow(
@@ -275,22 +284,39 @@ private fun LazyListScope.threadsList(
                     derivedStateOf { sweetSelectState.isSelected(conversation) }
                 }
 
-                PinnedConversation(
+                SelectOverlayItem(
                     modifier = Modifier
                         .fillMaxHeight()
                         .animateItem(),
-                    conversation = conversation,
-                    isSelected = isSelected,
-                    isInSelectionMode = sweetSelectState.isInSelectionMode,
-                    onClick = {
-                        if (sweetSelectState.isInSelectionMode) {
-                            sweetSelectState.toggle(conversation)
-                        } else {
-                            onNavigate(conversation.toDetailsScreen(searchQuery))
+                    enabled = !sweetSelectState.isInSelectionMode,
+                    actions = conversationSelectActions(
+                        conversation = conversation,
+                        isPinned = true,
+                        onHandleConversationsAction = onHandleConversationsAction
+                    ),
+                    onSelect = { sweetSelectState.toggle(conversation) }
+                ) { showOverlay ->
+                    PinnedConversation(
+                        modifier = Modifier.fillMaxHeight(),
+                        conversation = conversation,
+                        isSelected = isSelected,
+                        isInSelectionMode = sweetSelectState.isInSelectionMode,
+                        onClick = {
+                            if (sweetSelectState.isInSelectionMode) {
+                                sweetSelectState.toggle(conversation)
+                            } else {
+                                onNavigate(conversation.toDetailsScreen(searchQuery))
+                            }
+                        },
+                        onLongClick = {
+                            if (sweetSelectState.isInSelectionMode) {
+                                sweetSelectState.toggle(conversation)
+                            } else {
+                                showOverlay()
+                            }
                         }
-                    },
-                    onLongClick = { sweetSelectState.toggle(conversation) }
-                )
+                    )
+                }
             }
         }
     }
@@ -304,24 +330,81 @@ private fun LazyListScope.threadsList(
 
             val isSelected by sweetSelectState.isSelectedAsState(conversation)
 
-            Conversation(
-                conversation = conversation,
+            SelectOverlayItem(
                 modifier = Modifier.animateItem(),
-                onClick = {
-                    if (sweetSelectState.isInSelectionMode) {
-                        sweetSelectState.toggle(conversation)
-                    } else {
-                        onNavigate(conversation.toDetailsScreen(searchQuery))
-                    }
-                },
-                onLongClick = { sweetSelectState.toggle(conversation) },
-                isSelected = isSelected
-            )
+                enabled = !sweetSelectState.isInSelectionMode,
+                actions = conversationSelectActions(
+                    conversation = conversation,
+                    isPinned = false,
+                    onHandleConversationsAction = onHandleConversationsAction
+                ),
+                onSelect = { sweetSelectState.toggle(conversation) }
+            ) { showOverlay ->
+                Conversation(
+                    conversation = conversation,
+                    onClick = {
+                        if (sweetSelectState.isInSelectionMode) {
+                            sweetSelectState.toggle(conversation)
+                        } else {
+                            onNavigate(conversation.toDetailsScreen(searchQuery))
+                        }
+                    },
+                    onLongClick = {
+                        if (sweetSelectState.isInSelectionMode) {
+                            sweetSelectState.toggle(conversation)
+                        } else {
+                            showOverlay()
+                        }
+                    },
+                    isSelected = isSelected
+                )
+            }
         }
     }
     if (isEmpty && pinnedConversations.isEmpty()) {
         item { emptyState() }
     }
+}
+
+@Composable
+private fun conversationSelectActions(
+    conversation: CuteConversation,
+    isPinned: Boolean,
+    onHandleConversationsAction: (ConversationsAction) -> Unit
+): List<SelectOverlayAction> {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    val isArchived = LocalScreen.current is Screen.ArchivedThreads
+    val threadIds = listOf(conversation.threadId)
+
+    if (showDeleteDialog) {
+        DeleteConversationsDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            onDelete = {
+                onHandleConversationsAction(ConversationsAction.DeleteConversations(threadIds))
+                showDeleteDialog = false
+            },
+            numberOfConversations = 1
+        )
+    }
+
+    return listOf(
+        SelectOverlayAction(
+            label = stringResource(if (isPinned) R.string.unpin else R.string.pin),
+            icon = if (isPinned) R.drawable.unpin else R.drawable.pin,
+            onClick = { onHandleConversationsAction(ConversationsAction.PinConversations(threadIds)) }
+        ),
+        SelectOverlayAction(
+            label = stringResource(if (isArchived) R.string.unarchive else R.string.archive),
+            icon = if (isArchived) R.drawable.unarchive else R.drawable.archive,
+            onClick = { onHandleConversationsAction(ConversationsAction.ArchiveConversations(threadIds)) }
+        ),
+        SelectOverlayAction(
+            label = stringResource(R.string.delete),
+            icon = R.drawable.delete,
+            isDestructive = true,
+            onClick = { showDeleteDialog = true }
+        )
+    )
 }
 
 /**

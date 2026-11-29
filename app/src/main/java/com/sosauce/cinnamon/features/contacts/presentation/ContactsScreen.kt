@@ -52,6 +52,8 @@ import com.sosauce.cinnamon.setup.SetupDefaultDialerScreen
 import com.sosauce.nekobites.animations.AnimatedFab
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.NoXFound
+import com.sosauce.nekobites.components.SelectOverlayAction
+import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.rememberSweetSelectState
 import kotlin.uuid.ExperimentalUuidApi
 
@@ -223,32 +225,74 @@ fun SharedTransitionScope.ContactsScreen(
 
                         val isSelected by sweetSelectState.isSelectedAsState(contact)
 
-                        FavoriteContact(
+                        SelectOverlayItem(
                             modifier = Modifier.animateItem(),
-                            contact = contact,
-                            isSelected = isSelected,
-                            onClick = { onContactClick(contact) },
-                            onLongClick = { sweetSelectState.toggle(contact) },
-                            showNumber = false
-                        )
+                            enabled = !sweetSelectState.isInSelectionMode,
+                            actions = contactSelectActions(contact, onHandleContactsAction),
+                            onSelect = { sweetSelectState.toggle(contact) }
+                        ) { showOverlay ->
+                            FavoriteContact(
+                                contact = contact,
+                                isSelected = isSelected,
+                                onClick = { onContactClick(contact) },
+                                onLongClick = {
+                                    if (sweetSelectState.isInSelectionMode) {
+                                        sweetSelectState.toggle(contact)
+                                    } else {
+                                        showOverlay()
+                                    }
+                                },
+                                showNumber = false
+                            )
+                        }
                     }
                 ) { contact ->
 
                     val isSelected by sweetSelectState.isSelectedAsState(contact)
 
-                    ContactListItem(
+                    SelectOverlayItem(
                         modifier = Modifier.animateItem(),
-                        contact = contact,
-                        isSelected = isSelected,
-                        onClick = { onContactClick(contact) },
-                        onLongClick = { sweetSelectState.toggle(contact) },
-                        showNumber = false
-                    )
+                        enabled = !sweetSelectState.isInSelectionMode,
+                        actions = contactSelectActions(contact, onHandleContactsAction),
+                        onSelect = { sweetSelectState.toggle(contact) }
+                    ) { showOverlay ->
+                        ContactListItem(
+                            contact = contact,
+                            isSelected = isSelected,
+                            onClick = { onContactClick(contact) },
+                            onLongClick = {
+                                if (sweetSelectState.isInSelectionMode) {
+                                    sweetSelectState.toggle(contact)
+                                } else {
+                                    showOverlay()
+                                }
+                            },
+                            showNumber = false
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun contactSelectActions(
+    contact: CuteContact,
+    onHandleContactsAction: (ContactsAction) -> Unit
+): List<SelectOverlayAction> = listOf(
+    SelectOverlayAction(
+        label = stringResource(if (contact.isFavorite) R.string.remove_favorite else R.string.add_favorite),
+        icon = R.drawable.favorite,
+        onClick = { onHandleContactsAction(ContactsAction.ToggleFavorite(listOf(contact))) }
+    ),
+    SelectOverlayAction(
+        label = stringResource(R.string.delete),
+        icon = R.drawable.delete,
+        isDestructive = true,
+        onClick = { onHandleContactsAction(ContactsAction.DeleteContacts(listOf(contact.id))) }
+    )
+)
 
 fun LazyListScope.contactsList(
     favorites: List<CuteContact>,

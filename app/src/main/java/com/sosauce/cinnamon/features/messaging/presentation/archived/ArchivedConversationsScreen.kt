@@ -106,7 +106,7 @@ fun SharedTransitionScope.ArchivedConversationsScreen(
                     NoXFound(
                         headlineText = R.string.no_archived_convos,
                         bodyText = R.string.no_archived_convos_desc,
-                        icon = R.drawable.archived_outlined
+                        icon = R.drawable.archive
                     )
                 },
                 onHandleConversationsAction = onHandleThreadsAction

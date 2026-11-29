@@ -224,6 +224,7 @@ fun SharedTransitionScope.CallLogsScreen(
                                     modifier = Modifier.animateItem(),
                                     callLog = callLog,
                                     isSelected = isSelected,
+                                    isInSelectionMode = sweetSelectState.isInSelectionMode,
                                     numberOfAppearance = item.count,
                                     onCallLogsAction = onHandleCallLogsActions,
                                     onNavigate = onNavigate,

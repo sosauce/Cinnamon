@@ -477,4 +477,13 @@
     <string name="copy_to_clipboard">Copy to clipboard</string>
     <string name="view_note">View note</string>
     <string name="done">Done</string>
+    <string name="select">Select</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="forward">Forward</string>
+    <string name="copy">Copy</string>
 </resources>

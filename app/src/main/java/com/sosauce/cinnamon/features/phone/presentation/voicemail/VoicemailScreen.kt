@@ -153,6 +153,7 @@ fun VoicemailScreen(
                             onLongClick = { sweetSelectState.toggle(voicemail) },
                             voicemail = voicemail,
                             isSelected = isSelected,
+                            isInSelectionMode = sweetSelectState.isInSelectionMode,
                             isPlaying = activeVoicemail == voicemail && isVoicemailPlaying,
                             onPlayPause = {
                                 if (activeVoicemail != voicemail) {

@@ -10,8 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Nav
 import com.sosauce.cinnamon.core.applock.AppLockGate
 import com.sosauce.cinnamon.core.applock.AppLockManager
@@ -22,6 +24,8 @@ import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.core.ui.CrashScreen
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.setup.SetupScreen
+import com.sosauce.nekobites.components.SelectOverlayHost
+import com.sosauce.nekobites.components.rememberSelectOverlayState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -65,7 +69,12 @@ class MainActivity : ComponentActivity() {
                             showSetup = false
                         }
 
-                        else -> Nav(intent = intent)
+                        else -> SelectOverlayHost(
+                            state = rememberSelectOverlayState(),
+                            selectLabel = stringResource(R.string.select)
+                        ) {
+                            Nav(intent = intent)
+                        }
                     }
                 }
             }
