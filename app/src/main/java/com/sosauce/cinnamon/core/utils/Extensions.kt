@@ -331,7 +331,6 @@ fun String.isEmoji(): Boolean {
     return this.matches(regex)
 }
 
-fun String.isLink() = Patterns.WEB_URL.matcher(this).matches()
 
 
 fun Long.toShortDate(context: Context): String {

@@ -1,7 +1,7 @@
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble
 
+import android.util.Patterns
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -12,17 +12,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sosauce.cinnamon.core.utils.isEmoji
-import com.sosauce.cinnamon.core.utils.isLink
-import com.sosauce.cinnamon.core.utils.thenIf
 import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.dashedBorder
 
@@ -62,7 +61,6 @@ fun TextBubbleContent(
     isFocusedMatch: Boolean = false
 ) {
 
-    val uriHandler = LocalUriHandler.current
     val highlightContainer = if (isFocusedMatch) {
         MaterialTheme.colorScheme.tertiary
     } else MaterialTheme.colorScheme.tertiaryContainer
@@ -89,11 +87,6 @@ fun TextBubbleContent(
                 color = bubbleColor,
                 //shape = shape
             )
-            .thenIf(text.isLink()) {
-                Modifier.clickable {
-                    uriHandler.openUri(text)
-                }
-            }
             .then(
                 if (isScheduled) {
                     Modifier.dashedBorder(shape)
@@ -109,18 +102,27 @@ fun TextBubbleContent(
                 fontSize = if (text.isEmoji()) 35.sp else bodyLarge.fontSize,
                 lineHeight = if (text.isEmoji()) 42.sp else bodyLarge.lineHeight,
                 color = contentColorFor(bubbleColor),
-                textDecoration = if (text.isLink()) TextDecoration.Underline else null,
                 textDirection = TextDirection.ContentOrRtl
             )
         )
     }
 }
 
+private val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+
 private fun String.highlightOccurrences(
     query: String?,
     style: SpanStyle
 ): AnnotatedString = buildAnnotatedString {
     append(this@highlightOccurrences)
+
+    val matcher = Patterns.WEB_URL.matcher(this@highlightOccurrences)
+    while (matcher.find()) {
+        val url = matcher.group()
+        val openableUrl = if (url.contains("://")) url else "https://$url"
+        addLink(LinkAnnotation.Url(openableUrl, linkStyles), matcher.start(), matcher.end())
+    }
+
     if (query.isNullOrEmpty()) return@buildAnnotatedString
 
     var start = indexOf(query, ignoreCase = true)
