@@ -99,7 +99,12 @@ fun SettingsScreen(
                     ScrollPage(paddingValues) { SettingsNavigation() }
                 }
                 entry<SettingsScreens.Contacts> {
-                    ScrollPage(paddingValues) { SettingsContacts() }
+                    ScrollPage(paddingValues) {
+                        SettingsContacts(onNavigateToBlocked = { backStack.add(SettingsScreens.Blocked) })
+                    }
+                }
+                entry<SettingsScreens.Blocked> {
+                    ScrollPage(paddingValues) { SettingsBlocked() }
                 }
                 entry<SettingsScreens.Phone> {
                     ScrollPage(paddingValues) { SettingsPhone() }

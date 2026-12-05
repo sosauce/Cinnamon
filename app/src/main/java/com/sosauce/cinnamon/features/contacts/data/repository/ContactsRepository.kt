@@ -9,6 +9,8 @@ import android.net.Uri
 import android.provider.BlockedNumberContract
 import android.provider.BlockedNumberContract.BlockedNumbers
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Email
+import android.provider.ContactsContract.PhoneLookup
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -22,9 +24,12 @@ import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.utils.blockNumbers
 import com.sosauce.cinnamon.core.utils.observe
+import com.sosauce.cinnamon.core.utils.unblock
 import com.sosauce.cinnamon.features.contacts.data.model.ContactsPage
 import com.sosauce.cinnamon.features.contacts.data.model.CuteContactEntity
 import com.sosauce.cinnamon.features.contacts.data.model.toDomain
+import com.sosauce.cinnamon.features.contacts.domain.BlockedContact
+import com.sosauce.cinnamon.features.contacts.domain.BlockedEntries
 import com.sosauce.cinnamon.features.contacts.domain.ContactAddress
 import com.sosauce.cinnamon.features.contacts.domain.ContactEmail
 import com.sosauce.cinnamon.features.contacts.domain.ContactEvent
@@ -41,6 +46,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 
 class ContactsRepository(
@@ -87,6 +93,82 @@ class ContactsRepository(
                 ).firstOrNull()?.toDomain() ?: CuteContact()
             }
             .flowOn(Dispatchers.IO)
+
+    fun fetchLatestBlocked() =
+        merge(
+            context.contentResolver.observe(BlockedNumbers.CONTENT_URI),
+            context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI)
+        )
+            .mapLatest { fetchBlocked() }
+            .flowOn(Dispatchers.IO)
+
+    suspend fun unblock(values: List<String>) = withContext(Dispatchers.IO) {
+        values.fastForEach { context.unblock(it) }
+    }
+
+    private fun fetchBlocked(): BlockedEntries {
+        val blockedValues = context.contentResolver.query(
+            BlockedNumbers.CONTENT_URI,
+            arrayOf(BlockedNumbers.COLUMN_ORIGINAL_NUMBER),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow(BlockedNumbers.COLUMN_ORIGINAL_NUMBER))) }
+        }.orEmpty()
+
+        val contacts = linkedMapOf<Long, BlockedContact>()
+        val others = mutableListOf<String>()
+        blockedValues.fastForEach { value ->
+            val contact = findBlockedContact(value)
+            if (contact == null) {
+                others += value
+            } else {
+                val existing = contacts[contact.id]
+                contacts[contact.id] = existing?.copy(blockedValues = existing.blockedValues + value) ?: contact
+            }
+        }
+        return BlockedEntries(
+            contacts = contacts.values.sortedBy { it.displayName.lowercase() },
+            others = others
+        )
+    }
+
+    private fun findBlockedContact(value: String): BlockedContact? {
+        val (lookupUri, projection) = if ('@' in value) {
+            Email.CONTENT_LOOKUP_URI to arrayOf(
+                Email.CONTACT_ID,
+                Email.DISPLAY_NAME_PRIMARY,
+                Email.PHOTO_THUMBNAIL_URI
+            )
+        } else {
+            PhoneLookup.CONTENT_FILTER_URI to arrayOf(
+                PhoneLookup.CONTACT_ID,
+                PhoneLookup.DISPLAY_NAME,
+                PhoneLookup.PHOTO_THUMBNAIL_URI
+            )
+        }
+
+        return try {
+            context.contentResolver.query(
+                Uri.withAppendedPath(lookupUri, Uri.encode(value)),
+                projection,
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                BlockedContact(
+                    id = cursor.getLong(0),
+                    displayName = cursor.getString(1).orEmpty(),
+                    thumbnail = cursor.getString(2)?.toUri(),
+                    blockedValues = listOf(value)
+                )
+            }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
 
     fun observeContactChanges() =
         context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI)

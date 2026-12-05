@@ -58,6 +58,18 @@ data class ContactEmail(
     val isBlocked: Boolean = false
 )
 
+data class BlockedContact(
+    val id: Long,
+    val displayName: String,
+    val thumbnail: Uri?,
+    val blockedValues: List<String>
+)
+
+data class BlockedEntries(
+    val contacts: List<BlockedContact> = emptyList(),
+    val others: List<String> = emptyList()
+)
+
 data class ContactAddress(
     val address: String,
     val type: Int,

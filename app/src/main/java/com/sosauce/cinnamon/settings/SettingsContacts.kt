@@ -5,6 +5,7 @@ package com.sosauce.cinnamon.settings
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.content.Context
+import android.provider.BlockedNumberContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.copyMutate
 import com.sosauce.cinnamon.core.utils.getItemShape
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactGroupsSheet
@@ -44,13 +46,17 @@ import com.sosauce.nekobites.helpers.ObserveAsEvents
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SettingsContacts() {
+fun SettingsContacts(onNavigateToBlocked: () -> Unit) {
 
     val context = LocalContext.current
     val resources = LocalResources.current
     val labelsViewModel = koinViewModel<ContactLabelsViewModel>()
     val labelsState by labelsViewModel.state.collectAsStateWithLifecycle()
     var showLabelsSheet by remember { mutableStateOf(false) }
+    val isDefaultSms by PermissionUtils.observeHasDefaultApp(PermissionUtils.SMS)
+    val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
+    val canUserBlock = remember { BlockedNumberContract.canCurrentUserBlockNumbers(context) }
+    val canReadBlocked = (isDefaultSms || isDefaultDialer) && canUserBlock
 
     ObserveAsEvents(labelsViewModel.events) { event ->
         when (event) {
@@ -88,5 +94,12 @@ fun SettingsContacts() {
             icon = R.drawable.label,
             onClick = { showLabelsSheet = true }
         )
+        if (canReadBlocked) {
+            SettingsClickable(
+                title = stringResource(R.string.blocked_contacts_numbers),
+                icon = R.drawable.block,
+                onClick = onNavigateToBlocked
+            )
+        }
     }
 }

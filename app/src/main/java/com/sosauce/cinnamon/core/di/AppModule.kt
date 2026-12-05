@@ -60,6 +60,7 @@ import com.sosauce.cinnamon.features.phone.presentation.logs.CallLogsViewModel
 import com.sosauce.cinnamon.features.phone.presentation.voicemail.VoicemailViewModel
 import com.sosauce.cinnamon.settings.AppLockSettingsViewModel
 import com.sosauce.cinnamon.settings.BackupViewModel
+import com.sosauce.cinnamon.settings.BlockedViewModel
 import com.sosauce.cinnamon.settings.ContactLabelsViewModel
 import com.sosauce.cinnamon.settings.SimsViewModel
 import com.sosauce.cinnamon.settings.SpeedDialViewModel
@@ -171,6 +172,7 @@ val appModule = module {
     viewModelOf(::BottomBarViewModel)
     viewModelOf(::BackupViewModel)
     viewModelOf(::ContactLabelsViewModel)
+    viewModelOf(::BlockedViewModel)
     viewModelOf(::StartConversationViewModel)
     viewModelOf(::EditContactViewModel)
     viewModelOf(::SimsViewModel)

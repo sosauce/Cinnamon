@@ -19,6 +19,9 @@ sealed class SettingsScreens : NavKey {
     data object Contacts : SettingsScreens()
 
     @Serializable
+    data object Blocked : SettingsScreens()
+
+    @Serializable
     data object Phone : SettingsScreens()
 
     @Serializable

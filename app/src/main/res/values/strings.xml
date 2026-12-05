@@ -454,6 +454,11 @@
     <string name="labels">Labels</string>
     <string name="add_label">Add label</string>
     <string name="manage_labels">Manage labels</string>
+    <string name="blocked_contacts_numbers">Blocked contacts &amp; numbers</string>
+    <string name="blocked_contacts">Blocked contacts</string>
+    <string name="blocked_numbers_emails">Blocked numbers &amp; emails</string>
+    <string name="no_blocked_contacts">No blocked contacts</string>
+    <string name="no_blocked_numbers_emails">No blocked numbers or emails</string>
     <string name="new_label">New label</string>
     <string name="create_label">Create label</string>
     <string name="rename_label">Rename label</string>
