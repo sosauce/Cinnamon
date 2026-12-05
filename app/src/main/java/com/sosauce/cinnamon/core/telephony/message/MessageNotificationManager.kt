@@ -123,6 +123,7 @@ class MessageNotificationManager(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        makeRoomForShortcut(conversationId(threadId))
         ShortcutManagerCompat.pushDynamicShortcut(
             context,
             ShortcutInfoCompat.Builder(context, conversationId(threadId))
@@ -317,6 +318,19 @@ class MessageNotificationManager(
         }
 
         context.startActivity(intent)
+    }
+
+    private fun makeRoomForShortcut(id: String) {
+        val dynamic = ShortcutManagerCompat.getDynamicShortcuts(context)
+        if (dynamic.any { it.id == id }) return
+        val manifestCount =
+            ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST).size
+        val excess = dynamic.size + manifestCount - ShortcutManagerCompat.getMaxShortcutCountPerActivity(context) + 1
+        if (excess <= 0) return
+        ShortcutManagerCompat.removeDynamicShortcuts(
+            context,
+            dynamic.sortedBy { it.lastChangedTimestamp }.take(excess).map { it.id }
+        )
     }
 
     fun forgetConversations(threadIds: List<Long>) {
