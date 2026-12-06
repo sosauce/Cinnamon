@@ -30,6 +30,7 @@ import com.sosauce.cinnamon.features.contacts.data.model.CuteContactEntity
 import com.sosauce.cinnamon.features.contacts.data.model.toDomain
 import com.sosauce.cinnamon.features.contacts.domain.BlockedContact
 import com.sosauce.cinnamon.features.contacts.domain.BlockedEntries
+import com.sosauce.cinnamon.features.contacts.domain.ContactAccount
 import com.sosauce.cinnamon.features.contacts.domain.ContactAddress
 import com.sosauce.cinnamon.features.contacts.domain.ContactEmail
 import com.sosauce.cinnamon.features.contacts.domain.ContactEvent
@@ -999,6 +1000,7 @@ class ContactsRepository(
 
     suspend fun createOrEditContact(
         rawContact: RawContactEdit,
+        account: ContactAccount = ContactAccount(null, null)
     ): Boolean = withContext(Dispatchers.IO) {
 
         val rawId = rawContact.rawContactId
@@ -1013,7 +1015,16 @@ class ContactsRepository(
 
                 val rawContactBuilder =
                     ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                        .withValues(contentValuesOf())
+                        .withValues(
+                            if (account.name == null) {
+                                contentValuesOf()
+                            } else {
+                                contentValuesOf(
+                                    ContactsContract.RawContacts.ACCOUNT_NAME to account.name,
+                                    ContactsContract.RawContacts.ACCOUNT_TYPE to account.type
+                                )
+                            }
+                        )
 
                 operations.add(rawContactBuilder.build())
 

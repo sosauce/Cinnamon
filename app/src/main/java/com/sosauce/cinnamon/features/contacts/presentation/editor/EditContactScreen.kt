@@ -102,6 +102,7 @@ import coil3.compose.AsyncImage
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButtonSurface
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactGroupsSheet
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.SaveToAccountDialog
 import com.sosauce.cinnamon.features.contacts.presentation.crop.CropMode
 import com.sosauce.cinnamon.features.contacts.presentation.crop.ImageCropperDialog
 import com.sosauce.cinnamon.core.utils.copyMutate
@@ -134,12 +135,24 @@ fun SharedTransitionScope.EditContactScreen(
     var rawContact by retain(state.rawContact) { mutableStateOf(state.rawContact) }
     var showUnsavedChangesWarning by remember { mutableStateOf(false) }
     var showGroupsSheet by remember { mutableStateOf(false) }
+    var showSaveToDialog by remember { mutableStateOf(false) }
     val assignedGroups = state.groups.filter { it.id in state.groupIds }
 
     val hasUnsavedChanges = state.rawContact != rawContact
 
     BackHandler(hasUnsavedChanges) {
         showUnsavedChangesWarning = true
+    }
+
+    if (showSaveToDialog) {
+        SaveToAccountDialog(
+            accounts = state.accounts,
+            onDismissRequest = { showSaveToDialog = false },
+            onPickAccount = { account ->
+                showSaveToDialog = false
+                onHandeEditContactAction(EditContactAction.SaveEditedContact(rawContact, account))
+            }
+        )
     }
 
     if (showGroupsSheet) {
@@ -326,9 +339,13 @@ fun SharedTransitionScope.EditContactScreen(
                     )
                     AnimatedFab(
                         onClick = {
-                            onHandeEditContactAction(
-                                EditContactAction.SaveEditedContact(rawContact)
-                            )
+                            if (state.isCreateInsteadOfEdit && state.accounts.size > 1) {
+                                showSaveToDialog = true
+                            } else {
+                                onHandeEditContactAction(
+                                    EditContactAction.SaveEditedContact(rawContact)
+                                )
+                            }
                         },
                         icon = R.drawable.check,
                         enabled = rawContact != state.rawContact

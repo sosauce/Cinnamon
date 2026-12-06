@@ -103,6 +103,11 @@ class EditContactViewModel(
                     isLoading = false
                 )
             }
+
+            viewModelScope.launch {
+                val accounts = contactGroupsRepository.getWritableAccounts()
+                _state.update { it.copy(accounts = accounts) }
+            }
         }
     }
 
@@ -148,7 +153,7 @@ class EditContactViewModel(
             is EditContactAction.SaveEditedContact -> {
                 viewModelScope.launch {
                     val edited = action.editedRawContact
-                    val success = contactsRepository.createOrEditContact(edited)
+                    val success = contactsRepository.createOrEditContact(edited, action.account)
 
                     if (success) {
                         _events.send(EditContactEvent.Success)
@@ -169,6 +174,7 @@ data class EditContactState(
     val settings: ContactSettingsEntity = ContactSettingsEntity(),
     val isCreateInsteadOfEdit: Boolean,
     val groupAccount: ContactAccount? = null,
+    val accounts: List<ContactAccount> = emptyList(),
     val groups: List<ContactGroup> = emptyList(),
     val groupIds: Set<Long> = emptySet()
 )
@@ -181,7 +187,8 @@ sealed interface EditContactEvent {
 
 sealed interface EditContactAction {
     data class SaveEditedContact(
-        val editedRawContact: RawContactEdit
+        val editedRawContact: RawContactEdit,
+        val account: ContactAccount = ContactAccount(null, null)
     ) : EditContactAction
 
     data class ToggleGroup(val group: ContactGroup) : EditContactAction

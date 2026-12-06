@@ -2,9 +2,13 @@
 
 package com.sosauce.cinnamon.features.contacts.data.repository
 
+import android.accounts.AccountManager
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
+import android.os.Build
+import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.GroupMembership
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.Groups
@@ -45,6 +49,24 @@ class ContactGroupsRepository(
         resolver.observe(RawContacts.CONTENT_URI)
             .mapLatest { (listOf(ContactAccount(null, null)) + fetchEditableAccounts()).distinct() }
             .flowOn(Dispatchers.IO)
+
+    suspend fun getWritableAccounts(): List<ContactAccount> = withContext(Dispatchers.IO) {
+        val writableTypes = ContentResolver.getSyncAdapterTypes()
+            .filter { it.authority == ContactsContract.AUTHORITY && it.supportsUploading() }
+            .map { it.accountType }
+            .toSet()
+
+        val accounts = AccountManager.get(context).accounts
+            .filter { it.type in writableTypes }
+            .map { ContactAccount(it.name, it.type) }
+
+        if (canSaveToDevice()) listOf(ContactAccount(null, null)) + accounts else accounts
+    }
+
+    private fun canSaveToDevice(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA ||
+            RawContacts.DefaultAccount.getDefaultAccountForNewContacts(resolver).state !=
+            RawContacts.DefaultAccount.DefaultAccountAndState.DEFAULT_ACCOUNT_STATE_CLOUD
 
     suspend fun getRawContactAccount(rawContactId: Long): ContactAccount? =
         withContext(Dispatchers.IO) {
