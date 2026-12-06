@@ -14,6 +14,11 @@ import com.sosauce.cinnamon.features.contacts.data.repository.ContactGroupsRepos
 import com.sosauce.cinnamon.features.contacts.data.repository.ContactsRepository
 import com.sosauce.cinnamon.features.contacts.domain.ContactsDeletionException
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
+import com.sosauce.cinnamon.features.contacts.domain.CuteRawContact
+import com.sosauce.cinnamon.features.incall.CallLauncher
+import com.sosauce.cinnamon.features.incall.LaunchCallResult
+import com.sosauce.cinnamon.features.phone.domain.SimChoice
+import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -21,6 +26,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,6 +34,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -35,11 +42,15 @@ class ContactsViewModel(
     private val contactsRepository: ContactsRepository,
     private val userPreferences: UserPreferences,
     private val contactSettingsDao: ContactSettingsDao,
-    private val contactGroupsRepository: ContactGroupsRepository
+    private val contactGroupsRepository: ContactGroupsRepository,
+    private val callLauncher: CallLauncher
 ) : ViewModel() {
 
     private val _events = Channel<ContactsEvent>()
     val events = _events.receiveAsFlow()
+
+    private val _simPicker = MutableStateFlow<SimPickerState?>(null)
+    val simPicker = _simPicker.asStateFlow()
 
     val textFieldState = TextFieldState()
 
@@ -173,6 +184,46 @@ class ContactsViewModel(
             is ContactsAction.ToggleFavorite -> viewModelScope.launch(Dispatchers.IO) {
                 contactsRepository.toggleFavorite(action.contacts)
             }
+
+            is ContactsAction.EditContact -> viewModelScope.launch {
+                val rawContacts = contactsRepository.fetchContactRawContacts(action.contactId)
+                if (rawContacts.isNotEmpty()) {
+                    _events.send(ContactsEvent.EditContact(rawContacts))
+                }
+            }
+
+            is ContactsAction.BlockNumbers -> viewModelScope.launch {
+                contactsRepository.blockContact(action.numbers)
+            }
+
+            is ContactsAction.UnblockNumbers -> viewModelScope.launch {
+                contactsRepository.unblock(action.numbers)
+            }
+
+            is ContactsAction.CallNumber -> {
+                viewModelScope.launch {
+                    when (val result = callLauncher.launchCall(action.number)) {
+                        LaunchCallResult.NotAllowed -> _events.send(ContactsEvent.RequestDefaultDialer)
+                        is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
+                            SimPickerState(action.number, result.choices)
+                        }
+
+                        else -> Unit
+                    }
+                }
+            }
+
+            is ContactsAction.PickSim -> {
+                val number = _simPicker.value?.number ?: return
+                _simPicker.update { null }
+                viewModelScope.launch {
+                    if (callLauncher.launchCall(number, action.sim.handle) == LaunchCallResult.NotAllowed) {
+                        _events.send(ContactsEvent.RequestDefaultDialer)
+                    }
+                }
+            }
+
+            is ContactsAction.DismissSimPicker -> _simPicker.update { null }
         }
     }
 
@@ -196,6 +247,8 @@ data class ContactsState(
 
 sealed interface ContactsEvent {
     data object DeleteError : ContactsEvent
+    data object RequestDefaultDialer : ContactsEvent
+    data class EditContact(val rawContacts: List<CuteRawContact>) : ContactsEvent
 }
 
 sealed interface ContactsAction {
@@ -204,4 +257,10 @@ sealed interface ContactsAction {
     data class ToggleFavorite(val contacts: List<CuteContact>) : ContactsAction
     data class DefaultAppChanged(val isDefault: Boolean) : ContactsAction
     data class ChangeLabelFiltering(val label: String?) : ContactsAction
+    data class EditContact(val contactId: Long) : ContactsAction
+    data class BlockNumbers(val numbers: List<String>) : ContactsAction
+    data class UnblockNumbers(val numbers: List<String>) : ContactsAction
+    data class CallNumber(val number: String) : ContactsAction
+    data class PickSim(val sim: SimChoice) : ContactsAction
+    data object DismissSimPicker : ContactsAction
 }

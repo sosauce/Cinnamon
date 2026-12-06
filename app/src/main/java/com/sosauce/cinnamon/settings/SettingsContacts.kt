@@ -36,10 +36,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberContactSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberContactSwipeRight
 import com.sosauce.cinnamon.core.utils.PermissionUtils
+import com.sosauce.cinnamon.core.utils.SwipeAction
 import com.sosauce.cinnamon.core.utils.copyMutate
 import com.sosauce.cinnamon.core.utils.getItemShape
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactGroupsSheet
+import com.sosauce.cinnamon.settings.components.NoSwipeAction
+import com.sosauce.cinnamon.settings.components.SwipeActionOption
+import com.sosauce.cinnamon.settings.components.SwipeActionsSettings
 import com.sosauce.nekobites.components.settings.SettingsClickable
 import com.sosauce.nekobites.components.settings.SettingsGroup
 import com.sosauce.nekobites.helpers.ObserveAsEvents
@@ -57,6 +63,8 @@ fun SettingsContacts(onNavigateToBlocked: () -> Unit) {
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
     val canUserBlock = remember { BlockedNumberContract.canCurrentUserBlockNumbers(context) }
     val canReadBlocked = (isDefaultSms || isDefaultDialer) && canUserBlock
+    var swipeRight by rememberContactSwipeRight()
+    var swipeLeft by rememberContactSwipeLeft()
 
     ObserveAsEvents(labelsViewModel.events) { event ->
         when (event) {
@@ -102,4 +110,20 @@ fun SettingsContacts(onNavigateToBlocked: () -> Unit) {
             )
         }
     }
+
+    SwipeActionsSettings(
+        options = listOf(
+            NoSwipeAction,
+            SwipeActionOption(SwipeAction.EDIT, R.drawable.edit_filled, R.string.edit),
+            SwipeActionOption(SwipeAction.DELETE, R.drawable.delete_filled, R.string.delete),
+            SwipeActionOption(SwipeAction.FAVORITE, R.drawable.favorite_filled, R.string.favorite),
+            SwipeActionOption(SwipeAction.CALL, R.drawable.phone_filled, R.string.call),
+            SwipeActionOption(SwipeAction.MESSAGE, R.drawable.messages_filled, R.string.message),
+            SwipeActionOption(SwipeAction.BLOCK, R.drawable.block, R.string.block)
+        ),
+        swipeRight = swipeRight,
+        swipeLeft = swipeLeft,
+        onSwipeRightChange = { swipeRight = it },
+        onSwipeLeftChange = { swipeLeft = it }
+    )
 }

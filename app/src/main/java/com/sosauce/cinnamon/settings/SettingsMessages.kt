@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberDefaultMessagesSim
 import com.sosauce.cinnamon.core.datastore.rememberEnableDeliveryReports
 import com.sosauce.cinnamon.core.datastore.rememberEnablePinchToZoom
@@ -14,6 +16,10 @@ import com.sosauce.cinnamon.core.datastore.rememberSearchMessageContent
 import com.sosauce.cinnamon.core.datastore.rememberSendGroupAsMms
 import com.sosauce.cinnamon.core.datastore.rememberSendLongAsMms
 import com.sosauce.cinnamon.core.datastore.rememberShowCharCount
+import com.sosauce.cinnamon.core.utils.SwipeAction
+import com.sosauce.cinnamon.settings.components.NoSwipeAction
+import com.sosauce.cinnamon.settings.components.SwipeActionOption
+import com.sosauce.cinnamon.settings.components.SwipeActionsSettings
 import com.sosauce.cinnamon.settings.components.SimSelector
 import com.sosauce.nekobites.components.settings.SettingsEmptyState
 import com.sosauce.nekobites.components.settings.SettingsGroup
@@ -33,6 +39,8 @@ fun SettingsMessages() {
     var pinchToZoom by rememberEnablePinchToZoom()
     var searchMessageContent by rememberSearchMessageContent()
     val sims = remember { simsViewModel.fetchSims() }
+    var swipeRight by rememberConversationSwipeRight()
+    var swipeLeft by rememberConversationSwipeLeft()
 
     SettingsGroup(title = stringResource(R.string.sim_card)) {
         if (sims.isEmpty()) {
@@ -92,4 +100,20 @@ fun SettingsMessages() {
             onCheckedChange = { enableDeliveryReports = !enableDeliveryReports }
         )
     }
+
+    SwipeActionsSettings(
+        options = listOf(
+            NoSwipeAction,
+            SwipeActionOption(SwipeAction.ARCHIVE, R.drawable.archive_filled, R.string.archive),
+            SwipeActionOption(SwipeAction.DELETE, R.drawable.delete_filled, R.string.delete),
+            SwipeActionOption(SwipeAction.PIN, R.drawable.pin_filled, R.string.pin),
+            SwipeActionOption(SwipeAction.MARK_AS_READ, R.drawable.delivered, R.string.mark_as_read),
+            SwipeActionOption(SwipeAction.BLOCK, R.drawable.block, R.string.block),
+            SwipeActionOption(SwipeAction.CALL, R.drawable.phone_filled, R.string.call)
+        ),
+        swipeRight = swipeRight,
+        swipeLeft = swipeLeft,
+        onSwipeRightChange = { swipeRight = it },
+        onSwipeLeftChange = { swipeLeft = it }
+    )
 }

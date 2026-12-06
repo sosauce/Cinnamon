@@ -9,12 +9,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberEnableT9Dialing
 import com.sosauce.cinnamon.core.datastore.rememberGroupSubsequentCalls
 import com.sosauce.cinnamon.core.datastore.rememberProximitySensorInCall
+import com.sosauce.cinnamon.core.utils.SwipeAction
 import com.sosauce.cinnamon.settings.components.AskEveryTimeSelector
 import com.sosauce.cinnamon.settings.components.PhoneAccountHandleSelector
+import com.sosauce.cinnamon.settings.components.NoSwipeAction
 import com.sosauce.cinnamon.settings.components.SpeedDialDialog
+import com.sosauce.cinnamon.settings.components.SwipeActionOption
+import com.sosauce.cinnamon.settings.components.SwipeActionsSettings
 import com.sosauce.nekobites.components.settings.SettingsClickable
 import com.sosauce.nekobites.components.settings.SettingsEmptyState
 import com.sosauce.nekobites.components.settings.SettingsGroup
@@ -29,6 +35,8 @@ fun SettingsPhone() {
     var groupSubCalls by rememberGroupSubsequentCalls()
     var t9Dialing by rememberEnableT9Dialing()
     var proximitySensor by rememberProximitySensorInCall()
+    var swipeRight by rememberCallLogSwipeRight()
+    var swipeLeft by rememberCallLogSwipeLeft()
     var showSpeedDial by remember { mutableStateOf(false) }
     val simsViewModel = koinViewModel<SimsViewModel>()
     val allHandles = remember(simsViewModel) {
@@ -106,4 +114,19 @@ fun SettingsPhone() {
             onCheckedChange = { proximitySensor = !proximitySensor }
         )
     }
+
+    SwipeActionsSettings(
+        options = listOf(
+            NoSwipeAction,
+            SwipeActionOption(SwipeAction.DELETE, R.drawable.delete_filled, R.string.delete),
+            SwipeActionOption(SwipeAction.CALL, R.drawable.phone_filled, R.string.call),
+            SwipeActionOption(SwipeAction.MESSAGE, R.drawable.messages_filled, R.string.message),
+            SwipeActionOption(SwipeAction.BLOCK, R.drawable.block, R.string.block),
+            SwipeActionOption(SwipeAction.COPY_NUMBER, R.drawable.copy_filled, R.string.copy)
+        ),
+        swipeRight = swipeRight,
+        swipeLeft = swipeLeft,
+        onSwipeRightChange = { swipeRight = it },
+        onSwipeLeftChange = { swipeLeft = it }
+    )
 }

@@ -34,6 +34,8 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberSortLogsAscending
 import com.sosauce.cinnamon.core.ui.components.NoResult
 import com.sosauce.cinnamon.core.ui.components.SelectedBarAction
@@ -61,6 +63,8 @@ fun SharedTransitionScope.CallLogsScreen(
 ) {
     val sweetSelectState = rememberSweetSelectState<CuteCallLog>()
     var sortLogsAscending by rememberSortLogsAscending()
+    val swipeRight by rememberCallLogSwipeRight()
+    val swipeLeft by rememberCallLogSwipeLeft()
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
 
     LaunchedEffect(isDefaultDialer) {
@@ -244,7 +248,9 @@ fun SharedTransitionScope.CallLogsScreen(
                                             }
                                         }
                                     },
-                                    onLongClick = { sweetSelectState.toggle(callLog) }
+                                    onLongClick = { sweetSelectState.toggle(callLog) },
+                                    swipeRight = swipeRight,
+                                    swipeLeft = swipeLeft
                                 )
                             }
 

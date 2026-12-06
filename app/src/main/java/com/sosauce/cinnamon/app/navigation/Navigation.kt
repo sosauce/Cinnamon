@@ -14,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.RetainedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -40,12 +43,15 @@ import com.sosauce.cinnamon.core.utils.rememberHazeState
 import com.sosauce.cinnamon.core.utils.tabToScreen
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsAction
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsEvent
+import com.sosauce.cinnamon.features.contacts.domain.CuteRawContact
+import com.sosauce.cinnamon.features.contacts.presentation.ContactsAction
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsEvent
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsScreen
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsViewModel
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsScreen
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsViewModel
 import com.sosauce.cinnamon.features.contacts.presentation.editor.EditContactEvent
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.AccountPickerDialog
 import com.sosauce.cinnamon.features.contacts.presentation.editor.EditContactScreen
 import com.sosauce.cinnamon.features.contacts.presentation.editor.EditContactViewModel
 import com.sosauce.cinnamon.features.messaging.presentation.archived.ArchivedConversationsScreen
@@ -54,6 +60,8 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.Convers
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsEvents
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsScreen
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsViewModel
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsAction
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsEvent
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsScreen
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsViewModel
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.about.AboutConversationScreen
@@ -126,6 +134,7 @@ fun Nav(
                         val viewModel = koinViewModel<ContactsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val contacts = viewModel.contacts.collectAsLazyPagingItems()
+                        var rawContactsToPick by remember { mutableStateOf<List<CuteRawContact>?>(null) }
 
                         ObserveAsEvents(viewModel.events) { event ->
                             when (event) {
@@ -136,7 +145,37 @@ fun Nav(
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
+
+                                is ContactsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                                is ContactsEvent.EditContact -> {
+                                    val onlyRawContact = event.rawContacts.singleOrNull()
+                                    if (onlyRawContact != null) {
+                                        backStack.navigate(Screen.ContactEditor(rawContactId = onlyRawContact.id))
+                                    } else {
+                                        rawContactsToPick = event.rawContacts
+                                    }
+                                }
                             }
+                        }
+
+                        rawContactsToPick?.let { rawContacts ->
+                            AccountPickerDialog(
+                                rawContacts = rawContacts,
+                                onDismissRequest = { rawContactsToPick = null },
+                                onPickRawContact = { rawContactId ->
+                                    rawContactsToPick = null
+                                    backStack.navigate(Screen.ContactEditor(rawContactId = rawContactId))
+                                }
+                            )
+                        }
+
+                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                        simPicker?.let { picker ->
+                            SimPickerDialog(
+                                state = picker,
+                                onPickSim = { viewModel.handleContactsAction(ContactsAction.PickSim(it)) },
+                                onDismissRequest = { viewModel.handleContactsAction(ContactsAction.DismissSimPicker) }
+                            )
                         }
 
                         ContactsScreen(
@@ -249,6 +288,21 @@ fun Nav(
                         val viewModel = koinViewModel<ConversationsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val conversations = viewModel.conversations.collectAsLazyPagingItems()
+
+                        ObserveAsEvents(viewModel.events) { event ->
+                            when (event) {
+                                is ConversationsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                            }
+                        }
+
+                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                        simPicker?.let { picker ->
+                            SimPickerDialog(
+                                state = picker,
+                                onPickSim = { viewModel.handleThreadsAction(ConversationsAction.PickSim(it)) },
+                                onDismissRequest = { viewModel.handleThreadsAction(ConversationsAction.DismissSimPicker) }
+                            )
+                        }
 
                         ConversationsScreen(
                             state = state,
@@ -444,6 +498,21 @@ fun Nav(
 
                         val viewModel = koinViewModel<ArchivedConversationsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
+
+                        ObserveAsEvents(viewModel.events) { event ->
+                            when (event) {
+                                is ConversationsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                            }
+                        }
+
+                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                        simPicker?.let { picker ->
+                            SimPickerDialog(
+                                state = picker,
+                                onPickSim = { viewModel.handleThreadsAction(ConversationsAction.PickSim(it)) },
+                                onDismissRequest = { viewModel.handleThreadsAction(ConversationsAction.DismissSimPicker) }
+                            )
+                        }
 
                         ArchivedConversationsScreen(
                             state = state,

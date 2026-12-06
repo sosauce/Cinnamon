@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeRight
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.barsContentTransform
 import com.sosauce.cinnamon.core.ui.components.ConversationsSelectedBar
@@ -38,6 +40,8 @@ fun SharedTransitionScope.ArchivedConversationsScreen(
 ) {
 
     val sweetSelectState = rememberSweetSelectState<CuteConversation>()
+    val swipeRight by rememberConversationSwipeRight()
+    val swipeLeft by rememberConversationSwipeLeft()
     var showDeleteConversationsDialog by remember { mutableStateOf(false) }
 
     if (showDeleteConversationsDialog) {
@@ -100,6 +104,8 @@ fun SharedTransitionScope.ArchivedConversationsScreen(
                 pinnedConversations = emptyList(),
                 conversations = state.conversations,
                 sweetSelectState = sweetSelectState,
+                swipeRight = swipeRight,
+                swipeLeft = swipeLeft,
                 onNavigate = onNavigate,
                 sharedTransitionScope = this@ArchivedConversationsScreen,
                 emptyState = {

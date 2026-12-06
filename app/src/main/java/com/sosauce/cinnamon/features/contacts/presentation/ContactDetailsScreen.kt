@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,7 +45,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -66,7 +64,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.zIndex
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import coil3.compose.AsyncImage
@@ -86,6 +83,8 @@ import com.sosauce.cinnamon.core.ui.components.text.HeaderText
 import com.sosauce.cinnamon.core.utils.SharedTransitionKeys
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactActionsRow
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactInfos
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.AccountPickerDialog
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.DeleteContactDialog
 import com.sosauce.nekobites.components.LoadingBox
 import kotlinx.coroutines.launch
 
@@ -109,92 +108,23 @@ fun SharedTransitionScope.ContactDetailsScreen(
     val shortcutForeground = MaterialTheme.colorScheme.onPrimary.toArgb()
 
     if (showDeleteDialog) {
-        AlertDialog(
+        DeleteContactDialog(
+            displayName = state.contact.displayName,
             onDismissRequest = { showDeleteDialog = false },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.delete),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            },
-            title = { Text(stringResource(R.string.delete_contact)) },
-            text = { Text(stringResource(R.string.delete_contact_u_sure, state.contact.displayName)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onHandleContactDetailsAction(ContactDetailsAction.DeleteContact)
-                        showDeleteDialog = false
-                    },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDeleteDialog = false },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
+            onDelete = {
+                onHandleContactDetailsAction(ContactDetailsAction.DeleteContact)
+                showDeleteDialog = false
             }
         )
     }
 
     if (showAccountPicker) {
-        AlertDialog(
+        AccountPickerDialog(
+            rawContacts = state.rawContacts,
             onDismissRequest = { showAccountPicker = false },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.contact_filled),
-                    contentDescription = null
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.select_account_to_edit)
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showAccountPicker = false },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            text = {
-                Column {
-                    state.rawContacts.fastForEachIndexed { index, rawContact ->
-                        CuteListItem(
-                            onClick = {
-                                showAccountPicker = false
-                                onNavigate(
-                                    Screen.ContactEditor(
-                                        rawContactId = rawContact.id
-                                    )
-                                )
-                            },
-                            shape = CuteListItemDefaults.getItemShape(
-                                index,
-                                state.rawContacts.count()
-                            ),
-                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            leadingContent = {
-                                Text(
-                                    text = "${index + 1}.",
-                                    modifier = Modifier.padding(start = 10.dp)
-                                )
-                            }
-                        ) {
-                            Text(if (rawContact.accountName.equals("Device", ignoreCase = true) || rawContact.accountName.isBlank()) stringResource(R.string.device) else rawContact.accountName)
-                        }
-                    }
-                }
+            onPickRawContact = { rawContactId ->
+                showAccountPicker = false
+                onNavigate(Screen.ContactEditor(rawContactId = rawContactId))
             }
         )
     }

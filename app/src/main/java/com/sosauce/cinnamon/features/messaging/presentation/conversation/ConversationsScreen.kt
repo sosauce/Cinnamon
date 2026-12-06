@@ -48,6 +48,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeRight
 import com.sosauce.cinnamon.core.ui.components.ConversationsSelectedBar
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.utils.LazyListKeys
@@ -56,6 +58,7 @@ import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.Conversation
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.ConversationSwipeBox
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.PinnedConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.DeleteConversationsDialog
 import com.sosauce.cinnamon.setup.SetupDefaultMessageApp
@@ -80,6 +83,8 @@ fun SharedTransitionScope.ConversationsScreen(
     val listState = rememberLazyListState()
     val sweetSelectState = rememberSweetSelectState<CuteConversation>()
     val isDefaultSmsApp by PermissionUtils.observeHasDefaultApp(PermissionUtils.SMS)
+    val swipeRight by rememberConversationSwipeRight()
+    val swipeLeft by rememberConversationSwipeLeft()
 
     LaunchedEffect(isDefaultSmsApp) {
         onDefaultSmsAppChanged(isDefaultSmsApp)
@@ -189,6 +194,8 @@ fun SharedTransitionScope.ConversationsScreen(
                     conversations = conversations,
                     searchQuery = state.searchQuery,
                     sweetSelectState = sweetSelectState,
+                    swipeRight = swipeRight,
+                    swipeLeft = swipeLeft,
                     onNavigate = onNavigate,
                     sharedTransitionScope = this@ConversationsScreen,
                     onHandleConversationsAction = onHandleConversationsAction,
@@ -210,6 +217,8 @@ fun LazyListScope.threadsList(
     conversations: LazyPagingItems<CuteConversation>,
     searchQuery: String,
     sweetSelectState: SweetSelectState<CuteConversation>,
+    swipeRight: String,
+    swipeLeft: String,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     emptyState: @Composable () -> Unit,
@@ -224,6 +233,8 @@ fun LazyListScope.threadsList(
                 conversations.loadState.refresh is LoadState.NotLoading,
         searchQuery = searchQuery,
         sweetSelectState = sweetSelectState,
+        swipeRight = swipeRight,
+        swipeLeft = swipeLeft,
         onNavigate = onNavigate,
         sharedTransitionScope = sharedTransitionScope,
         emptyState = emptyState,
@@ -235,6 +246,8 @@ fun LazyListScope.threadsList(
     pinnedConversations: List<CuteConversation>,
     conversations: List<CuteConversation>,
     sweetSelectState: SweetSelectState<CuteConversation>,
+    swipeRight: String,
+    swipeLeft: String,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     emptyState: @Composable () -> Unit,
@@ -247,6 +260,8 @@ fun LazyListScope.threadsList(
         conversationAt = { conversations[it] },
         isEmpty = conversations.isEmpty(),
         sweetSelectState = sweetSelectState,
+        swipeRight = swipeRight,
+        swipeLeft = swipeLeft,
         onNavigate = onNavigate,
         sharedTransitionScope = sharedTransitionScope,
         emptyState = emptyState,
@@ -262,6 +277,8 @@ private fun LazyListScope.threadsList(
     isEmpty: Boolean,
     searchQuery: String = "",
     sweetSelectState: SweetSelectState<CuteConversation>,
+    swipeRight: String,
+    swipeLeft: String,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     emptyState: @Composable () -> Unit,
@@ -340,24 +357,32 @@ private fun LazyListScope.threadsList(
                 ),
                 onSelect = { sweetSelectState.toggle(conversation) }
             ) { showOverlay ->
-                Conversation(
+                ConversationSwipeBox(
                     conversation = conversation,
-                    onClick = {
-                        if (sweetSelectState.isInSelectionMode) {
-                            sweetSelectState.toggle(conversation)
-                        } else {
-                            onNavigate(conversation.toDetailsScreen(searchQuery))
-                        }
-                    },
-                    onLongClick = {
-                        if (sweetSelectState.isInSelectionMode) {
-                            sweetSelectState.toggle(conversation)
-                        } else {
-                            showOverlay()
-                        }
-                    },
-                    isSelected = isSelected
-                )
+                    swipeRight = swipeRight,
+                    swipeLeft = swipeLeft,
+                    enabled = !sweetSelectState.isInSelectionMode,
+                    onHandleConversationsAction = onHandleConversationsAction
+                ) {
+                    Conversation(
+                        conversation = conversation,
+                        onClick = {
+                            if (sweetSelectState.isInSelectionMode) {
+                                sweetSelectState.toggle(conversation)
+                            } else {
+                                onNavigate(conversation.toDetailsScreen(searchQuery))
+                            }
+                        },
+                        onLongClick = {
+                            if (sweetSelectState.isInSelectionMode) {
+                                sweetSelectState.toggle(conversation)
+                            } else {
+                                showOverlay()
+                            }
+                        },
+                        isSelected = isSelected
+                    )
+                }
             }
         }
     }

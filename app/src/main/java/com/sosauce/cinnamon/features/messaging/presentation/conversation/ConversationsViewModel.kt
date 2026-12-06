@@ -23,12 +23,18 @@ import com.sosauce.cinnamon.features.messaging.data.model.CuteConversationEntity
 import com.sosauce.cinnamon.features.messaging.data.model.toCuteConversation
 import com.sosauce.cinnamon.features.messaging.data.repository.ConversationsPagingSource
 import com.sosauce.cinnamon.features.messaging.data.repository.ConversationsRepository
+import com.sosauce.cinnamon.features.incall.CallLauncher
+import com.sosauce.cinnamon.features.incall.LaunchCallResult
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
+import com.sosauce.cinnamon.features.phone.domain.SimChoice
+import com.sosauce.cinnamon.features.phone.domain.SimPickerState
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -39,7 +45,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -47,8 +55,15 @@ class ConversationsViewModel(
     private val conversationsRepository: ConversationsRepository,
     private val userPreferences: UserPreferences,
     private val conversationSettingsDao: ConversationSettingsDao,
-    private val messageNotificationManager: MessageNotificationManager
+    private val messageNotificationManager: MessageNotificationManager,
+    private val callLauncher: CallLauncher
 ) : ViewModel() {
+
+    private val _events = Channel<ConversationsEvent>()
+    val events = _events.receiveAsFlow()
+
+    private val _simPicker = MutableStateFlow<SimPickerState?>(null)
+    val simPicker = _simPicker.asStateFlow()
 
     val textFieldState = TextFieldState()
 
@@ -213,8 +228,35 @@ class ConversationsViewModel(
     }
 
     fun handleThreadsAction(action: ConversationsAction) {
-        viewModelScope.launch {
-            action.perform(userPreferences, conversationsRepository, messageNotificationManager)
+        when (action) {
+            is ConversationsAction.CallNumber -> {
+                viewModelScope.launch {
+                    when (val result = callLauncher.launchCall(action.number)) {
+                        LaunchCallResult.NotAllowed -> _events.send(ConversationsEvent.RequestDefaultDialer)
+                        is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
+                            SimPickerState(action.number, result.choices)
+                        }
+
+                        else -> Unit
+                    }
+                }
+            }
+
+            is ConversationsAction.PickSim -> {
+                val number = _simPicker.value?.number ?: return
+                _simPicker.update { null }
+                viewModelScope.launch {
+                    if (callLauncher.launchCall(number, action.sim.handle) == LaunchCallResult.NotAllowed) {
+                        _events.send(ConversationsEvent.RequestDefaultDialer)
+                    }
+                }
+            }
+
+            is ConversationsAction.DismissSimPicker -> _simPicker.update { null }
+
+            else -> viewModelScope.launch {
+                action.perform(userPreferences, conversationsRepository, messageNotificationManager)
+            }
         }
     }
 
@@ -242,6 +284,14 @@ sealed interface ConversationsAction {
     data class ArchiveConversations(val threadIds: List<Long>) : ConversationsAction
     data class PinConversations(val threadIds: List<Long>) : ConversationsAction
     data class DeleteConversations(val threadIds: List<Long>) : ConversationsAction
+    data class MarkAsRead(val threadId: Long) : ConversationsAction
+    data class CallNumber(val number: String) : ConversationsAction
+    data class PickSim(val sim: SimChoice) : ConversationsAction
+    data object DismissSimPicker : ConversationsAction
+}
+
+sealed interface ConversationsEvent {
+    data object RequestDefaultDialer : ConversationsEvent
 }
 
 /**
@@ -262,5 +312,14 @@ suspend fun ConversationsAction.perform(
             conversationsRepository.deleteThreads(threadIds)
             messageNotificationManager.forgetConversations(threadIds)
         }
+
+        is ConversationsAction.MarkAsRead -> {
+            conversationsRepository.markConversationAsRead(threadId)
+            messageNotificationManager.clearThreadNotifications(threadId)
+        }
+
+        is ConversationsAction.CallNumber,
+        is ConversationsAction.PickSim,
+        is ConversationsAction.DismissSimPicker -> Unit
     }
 }

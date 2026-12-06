@@ -39,6 +39,8 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.datastore.rememberContactSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberContactSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberSortContactsAscending
 import com.sosauce.cinnamon.core.ui.components.ContactsSelectedBar
 import com.sosauce.cinnamon.core.ui.components.menus.SortingDropdownMenu
@@ -47,6 +49,7 @@ import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
+import com.sosauce.cinnamon.features.contacts.presentation.components.ContactSwipeBox
 import com.sosauce.cinnamon.features.contacts.presentation.components.FavoriteContact
 import com.sosauce.cinnamon.setup.SetupDefaultDialerScreen
 import com.sosauce.nekobites.animations.AnimatedFab
@@ -67,6 +70,8 @@ fun SharedTransitionScope.ContactsScreen(
 ) {
 
     var sortContactsAscending by rememberSortContactsAscending()
+    val swipeRight by rememberContactSwipeRight()
+    val swipeLeft by rememberContactSwipeLeft()
     val sweetSelectState = rememberSweetSelectState<CuteContact>()
     val isDefaultSmsApp by PermissionUtils.observeHasDefaultApp(PermissionUtils.SMS)
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
@@ -256,19 +261,28 @@ fun SharedTransitionScope.ContactsScreen(
                         actions = contactSelectActions(contact, onHandleContactsAction),
                         onSelect = { sweetSelectState.toggle(contact) }
                     ) { showOverlay ->
-                        ContactListItem(
+                        ContactSwipeBox(
                             contact = contact,
-                            isSelected = isSelected,
-                            onClick = { onContactClick(contact) },
-                            onLongClick = {
-                                if (sweetSelectState.isInSelectionMode) {
-                                    sweetSelectState.toggle(contact)
-                                } else {
-                                    showOverlay()
-                                }
-                            },
-                            showNumber = false
-                        )
+                            swipeRight = swipeRight,
+                            swipeLeft = swipeLeft,
+                            enabled = !sweetSelectState.isInSelectionMode,
+                            onHandleContactsAction = onHandleContactsAction,
+                            onNavigate = onNavigate
+                        ) {
+                            ContactListItem(
+                                contact = contact,
+                                isSelected = isSelected,
+                                onClick = { onContactClick(contact) },
+                                onLongClick = {
+                                    if (sweetSelectState.isInSelectionMode) {
+                                        sweetSelectState.toggle(contact)
+                                    } else {
+                                        showOverlay()
+                                    }
+                                },
+                                showNumber = false
+                            )
+                        }
                     }
                 }
             }

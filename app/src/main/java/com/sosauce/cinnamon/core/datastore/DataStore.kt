@@ -19,6 +19,7 @@ import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.DefaultTabOption
 import com.sosauce.cinnamon.core.utils.MmsSize
+import com.sosauce.cinnamon.core.utils.SwipeAction
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -57,6 +58,12 @@ data object PreferencesKeys {
     val SEARCH_MESSAGE_CONTENT = booleanPreferencesKey("SEARCH_MESSAGE_CONTENT")
     val SETUP_COMPLETED = booleanPreferencesKey("SETUP_COMPLETED")
     val SPEED_DIALS = stringSetPreferencesKey("speed_dials")
+    val CONVERSATION_SWIPE_RIGHT = stringPreferencesKey("CONVERSATION_SWIPE_RIGHT")
+    val CONVERSATION_SWIPE_LEFT = stringPreferencesKey("CONVERSATION_SWIPE_LEFT")
+    val CONTACT_SWIPE_RIGHT = stringPreferencesKey("CONTACT_SWIPE_RIGHT")
+    val CONTACT_SWIPE_LEFT = stringPreferencesKey("CONTACT_SWIPE_LEFT")
+    val CALL_LOG_SWIPE_RIGHT = stringPreferencesKey("CALL_LOG_SWIPE_RIGHT")
+    val CALL_LOG_SWIPE_LEFT = stringPreferencesKey("CALL_LOG_SWIPE_LEFT")
 
     // App lock, only written through AppLockManager
     val APP_LOCK_ENABLED = booleanPreferencesKey("APP_LOCK_ENABLED")
@@ -157,6 +164,30 @@ fun rememberEnablePinchToZoom() = rememberPreference(PreferencesKeys.ENABLE_PINC
 @Composable
 fun rememberSearchMessageContent() =
     rememberPreference(PreferencesKeys.SEARCH_MESSAGE_CONTENT, true)
+
+@Composable
+fun rememberConversationSwipeRight() =
+    rememberPreference(PreferencesKeys.CONVERSATION_SWIPE_RIGHT, SwipeAction.ARCHIVE)
+
+@Composable
+fun rememberConversationSwipeLeft() =
+    rememberPreference(PreferencesKeys.CONVERSATION_SWIPE_LEFT, SwipeAction.DELETE)
+
+@Composable
+fun rememberContactSwipeRight() =
+    rememberPreference(PreferencesKeys.CONTACT_SWIPE_RIGHT, SwipeAction.EDIT)
+
+@Composable
+fun rememberContactSwipeLeft() =
+    rememberPreference(PreferencesKeys.CONTACT_SWIPE_LEFT, SwipeAction.DELETE)
+
+@Composable
+fun rememberCallLogSwipeRight() =
+    rememberPreference(PreferencesKeys.CALL_LOG_SWIPE_RIGHT, SwipeAction.NONE)
+
+@Composable
+fun rememberCallLogSwipeLeft() =
+    rememberPreference(PreferencesKeys.CALL_LOG_SWIPE_LEFT, SwipeAction.DELETE)
 
 @Composable
 fun rememberInitialScreen() = rememberPreference(DEFAULT_TAB, DefaultTabOption.MESSAGES)

@@ -491,4 +491,11 @@
     <string name="remove_favorite">Remove from favorites</string>
     <string name="forward">Forward</string>
     <string name="copy">Copy</string>
+    <string name="swipe_actions">Swipe actions</string>
+    <string name="swipe_right">Swipe right</string>
+    <string name="swipe_left">Swipe left</string>
+    <string name="nothing">Nothing</string>
+    <string name="edit">Edit</string>
+    <string name="favorite">Favorite</string>
+    <string name="message">Message</string>
 </resources>
