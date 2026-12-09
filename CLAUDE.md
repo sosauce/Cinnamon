@@ -30,7 +30,6 @@ app/src/main/res/  Strings, drawables and other resources
 - `./gradlew assembleDebug`
 - `./gradlew installDebug`
 - `./gradlew lintDebug`
-- CI (`.github/workflows/lint_check.yml`) runs `lintDebug` then `build` on PRs to `main` with JDK 17.
 - Don't run Gradle builds unprompted; ask first.
 
 ## Architecture and conventions
