@@ -515,12 +515,12 @@ private fun SendButton(
             if (it) {
                 Icon(
                     painter = painterResource(R.drawable.schedule_send),
-                    contentDescription = "send scheduled message"
+                    contentDescription = stringResource(R.string.send_scheduled_message)
                 )
             } else {
                 Icon(
                     painter = painterResource(R.drawable.send_filled),
-                    contentDescription = "send message"
+                    contentDescription = stringResource(R.string.send_msg)
                 )
             }
 
