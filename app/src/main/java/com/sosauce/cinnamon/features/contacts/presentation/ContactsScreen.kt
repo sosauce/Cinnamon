@@ -108,7 +108,7 @@ fun SharedTransitionScope.ContactsScreen(
                                 },
                                 text = { Text(stringResource(R.string.all)) }
                             )
-                            state.labelsToCount.onEachIndexed { index, (label, count) ->
+                            state.labelsToCount.onEachIndexed { index, [label, count] ->
                                 SelectableDropdownMenuItem(
                                     selected = state.labelFilter == label,
                                     onClick = {
