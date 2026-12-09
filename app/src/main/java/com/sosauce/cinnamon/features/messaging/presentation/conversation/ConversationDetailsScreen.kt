@@ -98,10 +98,12 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.compone
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.MmsBubble
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.SandwichPosition
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.TextBubble
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.MessageInfoDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationSearchTopBar
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationTopBar
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.DeleteMessagesDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.SelectedTopBar
+import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.SelectOverlayAction
@@ -335,6 +337,8 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                                         ?: isOldest,
                                     sweetSelectState = sweetSelectState,
                                     isGroupChat = isGroupChat,
+                                    participants = state.participants,
+                                    sims = state.sims,
                                     senderOf = senderOf,
                                     highlightQuery = highlightQuery,
                                     isFocusedMatch = focusedMatchKey == message.listKey,
@@ -405,6 +409,8 @@ private fun LazyItemScope.ConversationMessageItem(
     showDateHeader: Boolean,
     sweetSelectState: SweetSelectState<CuteMessage>,
     isGroupChat: Boolean,
+    participants: List<Participant>,
+    sims: Map<Int, CuteSimCard>,
     senderOf: (CuteMessage) -> Participant?,
     highlightQuery: String?,
     isFocusedMatch: Boolean,
@@ -458,7 +464,14 @@ private fun LazyItemScope.ConversationMessageItem(
 
         SelectOverlayItem(
             enabled = !sweetSelectState.isInSelectionMode,
-            actions = messageSelectActions(message, onNavigate, onHandleConversationActions),
+            actions = messageSelectActions(
+                message = message,
+                participants = participants,
+                sims = sims,
+                senderOf = senderOf,
+                onNavigate = onNavigate,
+                onHandleConversationActions = onHandleConversationActions
+            ),
             onSelect = { sweetSelectState.toggle(message) }
         ) { showOverlay ->
             MessageLayout(
@@ -563,12 +576,29 @@ private fun LazyItemScope.ConversationMessageItem(
 @Composable
 private fun messageSelectActions(
     message: CuteMessage,
+    participants: List<Participant>,
+    sims: Map<Int, CuteSimCard>,
+    senderOf: (CuteMessage) -> Participant?,
     onNavigate: (Screen) -> Unit,
     onHandleConversationActions: (ConversationActions) -> Unit
 ): List<SelectOverlayAction> {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showInfoDialog by remember { mutableStateOf(false) }
+
+    if (showInfoDialog) {
+        MessageInfoDialog(
+            message = message,
+            correspondents = if (message.type == MessageType.RECEIVED) {
+                listOfNotNull(senderOf(message) ?: participants.firstOrNull())
+            } else {
+                participants
+            },
+            sim = message.subId?.let { sims[it] },
+            onDismissRequest = { showInfoDialog = false }
+        )
+    }
 
     if (showDeleteDialog) {
         DeleteMessagesDialog(
@@ -595,6 +625,11 @@ private fun messageSelectActions(
                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", message.body)))
                 }
             }
+        ),
+        SelectOverlayAction(
+            label = stringResource(R.string.info),
+            icon = R.drawable.info,
+            onClick = { showInfoDialog = true }
         ),
         SelectOverlayAction(
             label = stringResource(R.string.delete),
@@ -681,6 +716,8 @@ private fun GroupChatPreview() {
                     showDateHeader = index == messages.lastIndex,
                     sweetSelectState = sweetSelectState,
                     isGroupChat = true,
+                    participants = participants,
+                    sims = emptyMap(),
                     senderOf = senderOf,
                     highlightQuery = null,
                     isFocusedMatch = false,

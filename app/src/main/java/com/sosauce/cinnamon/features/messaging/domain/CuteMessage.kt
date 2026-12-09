@@ -18,7 +18,9 @@ data class CuteMessage(
     /**
      * Address of whoever sent a received message, null for sent messages or when unknown
      */
-    val senderAddress: String? = null
+    val senderAddress: String? = null,
+    val senderSentTimestamp: Long? = null,
+    val subId: Int? = null
 )
 
 /**

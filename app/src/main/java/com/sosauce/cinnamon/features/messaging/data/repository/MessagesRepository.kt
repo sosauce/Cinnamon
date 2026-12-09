@@ -10,6 +10,7 @@ import android.provider.BaseColumns
 import android.provider.Telephony.Mms
 import android.provider.Telephony.MmsSms
 import android.provider.Telephony.Sms
+import android.telephony.SubscriptionManager
 import android.util.Xml
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastForEach
@@ -248,6 +249,8 @@ class MessagesRepository(
             val isMms: Boolean,
             val type: Int,
             val dateMillis: Long,
+            val dateSentMillis: Long,
+            val subId: Int,
             val read: Boolean,
             val delivered: Boolean,
             val body: String?,
@@ -261,6 +264,8 @@ class MessagesRepository(
             BaseColumns._ID,
             Sms.THREAD_ID,
             Sms.DATE,
+            Sms.DATE_SENT,
+            Sms.SUBSCRIPTION_ID,
             Sms.BODY,
             Sms.TYPE,
             Sms.READ,
@@ -285,6 +290,8 @@ class MessagesRepository(
 
             val idColumn = cursor.getColumnIndexOrThrow(BaseColumns._ID)
             val dateColumn = cursor.getColumnIndexOrThrow(Sms.DATE)
+            val dateSentColumn = cursor.getColumnIndexOrThrow(Sms.DATE_SENT)
+            val subIdColumn = cursor.getColumnIndexOrThrow(Sms.SUBSCRIPTION_ID)
             val bodyColumn = cursor.getColumnIndexOrThrow(Sms.BODY)
             val smsTypeColumn = cursor.getColumnIndexOrThrow(Sms.TYPE)
             val mmsTypeColumn = cursor.getColumnIndexOrThrow(Mms.MESSAGE_BOX)
@@ -311,6 +318,8 @@ class MessagesRepository(
                     } else {
                         rawDate
                     }
+                    val rawDateSent = cursor.getLong(dateSentColumn)
+                    val dateSentMillis = if (isMms) rawDateSent * 1000L else rawDateSent
 
                     val type = cursor.getInt(
                         if (isMms) mmsTypeColumn else smsTypeColumn
@@ -332,6 +341,12 @@ class MessagesRepository(
                             isMms = isMms,
                             type = type,
                             dateMillis = dateMillis,
+                            dateSentMillis = dateSentMillis,
+                            subId = if (cursor.isNull(subIdColumn)) {
+                                SubscriptionManager.INVALID_SUBSCRIPTION_ID
+                            } else {
+                                cursor.getInt(subIdColumn)
+                            },
                             read = read,
                             delivered = delivered,
                             body = cursor.getString(bodyColumn),
@@ -378,6 +393,8 @@ class MessagesRepository(
                 isMms = row.isMms,
                 attachment = attachment,
                 dateMillis = row.dateMillis,
+                dateSentMillis = row.dateSentMillis,
+                subId = row.subId,
                 isScheduled = false,
                 senderAddress = when {
                     !isReceived -> null

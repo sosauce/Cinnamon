@@ -2,6 +2,7 @@ package com.sosauce.cinnamon.features.messaging.data.model
 
 import android.content.Context
 import android.provider.Telephony
+import android.telephony.SubscriptionManager
 import android.text.format.DateUtils
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -51,7 +52,9 @@ fun CuteMessageEntity.toCuteMessage(context: Context): CuteMessage {
         type = type,
         timestamp = dateMillis,
         attachment = attachment,
-        senderAddress = senderAddress
+        senderAddress = senderAddress,
+        senderSentTimestamp = dateSentMillis.takeIf { it > 0 },
+        subId = subId.takeIf { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
     )
 }
 

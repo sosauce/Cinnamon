@@ -1,5 +1,7 @@
 package com.sosauce.cinnamon.features.messaging.data.model
 
+import android.telephony.SubscriptionManager
+
 data class CuteMessageEntity(
     val id: Long,
     val body: String,
@@ -14,5 +16,7 @@ data class CuteMessageEntity(
     /**
      * Address of whoever sent a received message, null for sent messages or when unknown
      */
-    val senderAddress: String? = null
+    val senderAddress: String? = null,
+    val dateSentMillis: Long = 0,
+    val subId: Int = SubscriptionManager.INVALID_SUBSCRIPTION_ID
 )

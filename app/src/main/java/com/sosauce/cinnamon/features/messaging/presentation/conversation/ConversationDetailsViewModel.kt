@@ -21,6 +21,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.sosauce.cinnamon.core.MediaManager
+import com.sosauce.cinnamon.core.repository.SimsRepository
 import com.sosauce.cinnamon.core.telephony.message.CuteTelephonyManager
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
 import com.sosauce.cinnamon.core.utils.isShortCode
@@ -44,6 +45,7 @@ import com.sosauce.cinnamon.features.messaging.domain.ConversationSettings
 import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
 import com.sosauce.cinnamon.features.messaging.domain.Participant
 import com.sosauce.cinnamon.features.messaging.domain.listKey
+import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +82,8 @@ class ConversationDetailsViewModel(
     private val scheduledMessagesDao: ScheduledMessagesDao,
     private val scheduledMessageManager: ScheduledMessageManager,
     private val messageNotificationManager: MessageNotificationManager,
-    private val mediaManager: MediaManager
+    private val mediaManager: MediaManager,
+    private val simsRepository: SimsRepository
 ) : AndroidViewModel(application) {
 
 
@@ -225,7 +228,8 @@ class ConversationDetailsViewModel(
     private val _state = MutableStateFlow(
         ConversationDetailsState(
             isLoading = true,
-            threadId = threadId
+            threadId = threadId,
+            sims = if (simsRepository.hasMultipleSims()) simsRepository.simLookup() else emptyMap()
         )
     )
 
@@ -431,7 +435,8 @@ data class ConversationDetailsState(
     val settings: ConversationSettings = ConversationSettings(),
     val scheduledMessages: List<CuteMessage> = emptyList(),
     val search: ConversationSearchState = ConversationSearchState(),
-    val isShortCode: Boolean = false
+    val isShortCode: Boolean = false,
+    val sims: Map<Int, CuteSimCard> = emptyMap()
 )
 
 @Stable
