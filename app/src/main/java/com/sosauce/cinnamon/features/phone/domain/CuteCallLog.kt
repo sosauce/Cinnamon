@@ -11,6 +11,7 @@ data class CuteCallLog(
     val id: Long,
     val number: String,
     val displayName: String,
+    val hasCarrierName: Boolean,
     val callType: CallType,
     val date: String,
     val time: String,
@@ -23,7 +24,7 @@ data class CuteCallLog(
 ) {
     // in most case this should do it
     val hasContactAssociated: Boolean
-        get() = displayName.any { it.isLetter() }
+        get() = displayName.any { it.isLetter() } && !hasCarrierName
 }
 
 

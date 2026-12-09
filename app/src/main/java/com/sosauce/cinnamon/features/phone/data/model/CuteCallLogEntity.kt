@@ -6,6 +6,7 @@ data class CuteCallLogEntity(
     val id: Long,
     val number: String,
     val cachedName: String?,
+    val hasCarrierName: Boolean,
     val date: Long,
     val duration: Long,
     val location: String?,

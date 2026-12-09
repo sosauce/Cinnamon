@@ -5,6 +5,7 @@ import android.telecom.Call
 import android.telecom.VideoProfile
 import androidx.core.net.toUri
 import com.sosauce.cinnamon.core.NumberLookup
+import com.sosauce.cinnamon.features.phone.data.repository.CallLogsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +26,7 @@ import kotlin.uuid.Uuid
  */
 class InCallRepository(
     private val numberLookup: NumberLookup,
+    private val callLogsRepository: CallLogsRepository,
     private val scope: CoroutineScope
 ) {
 
@@ -69,6 +71,7 @@ class InCallRepository(
 
     fun onCallRemoved(call: Call) {
         val id = callIds.remove(call) ?: return
+        saveCarrierName(call, id)
         callsById.remove(id)
         contacts.remove(id)
         lookupJobs.remove(id)?.cancel()
@@ -193,6 +196,7 @@ class InCallRepository(
             numberPresentation = details.handlePresentation,
             contactName = details.contactNameApi30() ?: contact?.name,
             contactPhotoUri = details.contactPhotoApi34 ?: contact?.photo,
+            carrierName = details.carrierName,
             state = state,
             creationTimeMillis = details.creationTimeMillis,
             connectTimeMillis = connectTimeFor(id, details, state),
@@ -202,6 +206,17 @@ class InCallRepository(
             parentCallId = call.parent?.let { callIds[it] },
             childCallIds = call.children.mapNotNull { callIds[it] }
         )
+    }
+
+    private fun saveCarrierName(call: Call, id: String) {
+        val details = call.details ?: return
+        if (call.toCallDirection() != CallDirection.INCOMING) return
+        if (details.contactNameApi30() != null || contacts[id]?.name != null) return
+        val name = details.carrierName ?: return
+        val number = details.number() ?: return
+        scope.launch {
+            callLogsRepository.setCarrierName(number, details.creationTimeMillis, name)
+        }
     }
 
     private fun connectTimeFor(id: String, details: Call.Details, state: CallState): Long? {

@@ -2,6 +2,7 @@ package com.sosauce.cinnamon.features.incall
 
 import android.os.Build
 import android.telecom.Call
+import android.telecom.TelecomManager
 
 fun Call.Details.number(): String? {
     return handle?.schemeSpecificPart ?: gatewayInfo?.originalAddress?.schemeSpecificPart
@@ -12,6 +13,11 @@ fun Call.Details.contactNameApi30(): String? {
         contactDisplayName?.takeIf { it.isNotBlank() }
     } else null
 }
+
+val Call.Details.carrierName: String?
+    get() = callerDisplayName?.takeIf {
+        callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED && it.isNotBlank()
+    }
 
 val Call.Details.contactPhotoApi34
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) contactPhotoUri else null

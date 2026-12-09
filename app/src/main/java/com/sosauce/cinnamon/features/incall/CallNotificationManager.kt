@@ -164,6 +164,7 @@ class CallNotificationManager(
 
         // Contacts query, off the main thread (CallService runs there)
         val name = withContext(Dispatchers.IO) { numberLookup.fetchCallerName(this@createPerson, callerNumber) }
+            ?: carrierName
             ?: callerNumber.beautifyNumber()
 
         val icon = numberLookup.fetchPersonIcon(

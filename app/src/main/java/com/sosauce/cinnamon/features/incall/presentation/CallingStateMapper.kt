@@ -60,7 +60,7 @@ class CallingStateMapper(
             callState = primary.state.toUiState(),
             number = primary.number?.beautifyNumber().orEmpty(),
             callStartMillis = primary.creationTimeMillis,
-            displayName = primary.contactName,
+            displayName = primary.contactName ?: primary.carrierName,
             isMuted = audio.isMuted,
             isHolding = primary.state == CallState.HOLDING,
             timeSpentInCall = primary.elapsedSeconds(now),
@@ -73,7 +73,7 @@ class CallingStateMapper(
             otherCall = state.secondaryCall?.let { other ->
                 OtherCall(
                     number = other.number?.beautifyNumber().orEmpty(),
-                    displayName = other.contactName,
+                    displayName = other.contactName ?: other.carrierName,
                     isHolding = other.state == CallState.HOLDING,
                     timeSpentInCall = other.elapsedSeconds(now)
                 )

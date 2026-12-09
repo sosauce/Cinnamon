@@ -3,6 +3,7 @@
 package com.sosauce.cinnamon.features.phone.data.repository
 
 import android.content.ContentProviderOperation
+import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.provider.CallLog
@@ -24,11 +25,13 @@ import com.sosauce.cinnamon.features.phone.domain.CuteCallLog
 import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 
 class CallLogsRepository(
@@ -126,7 +129,8 @@ class CallLogsRepository(
 
         var resolvedName: String? = null
         var resolvedPhoto: String? = null
-        val fetchContactInfo = (needsName || needsPhoto) && number.isNotEmpty()
+        var isContact = false
+        val fetchContactInfo = number.isNotEmpty()
 
         if (fetchContactInfo) {
             val cached = lookupCache.getOrPut(number) {
@@ -137,6 +141,7 @@ class CallLogsRepository(
             }
 
             val (lookupName, lookupPhoto) = cached
+            isContact = lookupName != null
 
             if (needsName) resolvedName = lookupName
             if (needsPhoto) resolvedPhoto = lookupPhoto
@@ -147,6 +152,7 @@ class CallLogsRepository(
             id = id,
             number = number.ifEmpty { context.getString(R.string.private_number) },
             cachedName = cachedName.ifEmpty { resolvedName },
+            hasCarrierName = cachedName.isNotEmpty() && !isContact,
             date = date,
             duration = duration,
             location = location,
@@ -354,6 +360,22 @@ class CallLogsRepository(
         }
 
         context.contentResolver.applyBatch(CallLog.AUTHORITY, ops)
+    }
+
+    suspend fun setCarrierName(number: String, callStartMillis: Long, name: String) = withContext(Dispatchers.IO) {
+        val values = ContentValues().apply { put(CallLog.Calls.CACHED_NAME, name) }
+        val selection = "${CallLog.Calls.NUMBER} = ? AND ${CallLog.Calls.DATE} BETWEEN ? AND ? " +
+                "AND (${CallLog.Calls.CACHED_NAME} IS NULL OR ${CallLog.Calls.CACHED_NAME} = '')"
+        val args = arrayOf(
+            number,
+            (callStartMillis - DETAILS_MATCH_TOLERANCE_MS).toString(),
+            (callStartMillis + DETAILS_MATCH_TOLERANCE_MS).toString()
+        )
+        try {
+            context.contentResolver.update(CallLog.Calls.CONTENT_URI, values, selection, args)
+        } catch (_: SecurityException) {
+            return@withContext
+        }
     }
 
     companion object {
