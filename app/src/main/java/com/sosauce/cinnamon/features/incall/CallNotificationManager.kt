@@ -74,15 +74,18 @@ class CallNotificationManager(
         callDetails: Call.Details,
         useFullScreen: Boolean = true
     ): Notification {
+        val person = callDetails.createPerson()
         val builder = NotificationCompat.Builder(context, CALLS_CHANNEL_ID)
             .setSmallIcon(R.drawable.round_call_received_24)
             .setCategory(Notification.CATEGORY_CALL)
+            .setContentTitle(person.name)
             .setOngoing(true)
+            .setRequestPromotedOngoing(true)
             .setContentIntent(pendingIntent)
             .setFullScreenIntent(pendingIntent, useFullScreen)
             .setStyle(
                 NotificationCompat.CallStyle.forIncomingCall(
-                    callDetails.createPerson(),
+                    person,
                     declinePendingIntent,
                     acceptPendingIntent
 
@@ -100,9 +103,12 @@ class CallNotificationManager(
         callDetails: Call.Details
     ): Notification {
 
+
+        val person = callDetails.createPerson()
         val builder = NotificationCompat.Builder(context, CALLS_CHANNEL_ID)
             .setSmallIcon(R.drawable.call)
             .setCategory(Notification.CATEGORY_CALL)
+            .setContentTitle(person.name)
             .setOngoing(true)
             .setRequestPromotedOngoing(true)
             .setContentIntent(pendingIntent)
@@ -115,7 +121,7 @@ class CallNotificationManager(
             .setFullScreenIntent(pendingIntent, true)
             .setStyle(
                 NotificationCompat.CallStyle.forOngoingCall(
-                    callDetails.createPerson(),
+                    person,
                     hangupPendingIntent
 
                 )
@@ -132,17 +138,20 @@ class CallNotificationManager(
     suspend fun createOutgoingNotification(
         callDetails: Call.Details
     ): Notification {
+        val person = callDetails.createPerson()
         val builder = NotificationCompat.Builder(context, CALLS_CHANNEL_ID)
             .setSmallIcon(R.drawable.round_call_made_24)
             .setCategory(Notification.CATEGORY_CALL)
+            .setContentTitle(person.name)
             .setContentText(context.getString(R.string.ringing))
             .setOngoing(true)
+            .setRequestPromotedOngoing(true)
             .setContentIntent(pendingIntent)
             .setSilent(true)
             .setFullScreenIntent(pendingIntent, false)
             .setStyle(
                 NotificationCompat.CallStyle.forOngoingCall(
-                    callDetails.createPerson(),
+                    person,
                     hangupPendingIntent
 
                 )
