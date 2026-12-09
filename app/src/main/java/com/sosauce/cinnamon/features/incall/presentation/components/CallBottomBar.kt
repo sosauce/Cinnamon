@@ -89,9 +89,15 @@ fun CallBottomBar(
         ),
         CallAction(
             onClick = {
-                paneContent = if (paneContent == DialerPaneContent.AUDIO_SWITCHER) {
-                    DialerPaneContent.NOTHING
-                } else DialerPaneContent.AUDIO_SWITCHER
+                val routes = callUiState.availableAudioRoutes
+                if (routes.size == 2) {
+                    routes.firstOrNull { it.type != callUiState.currentAudioRoute.type }
+                        ?.let { onCallAction(CallAction.SwitchAudioTarget(it)) }
+                } else {
+                    paneContent = if (paneContent == DialerPaneContent.AUDIO_SWITCHER) {
+                        DialerPaneContent.NOTHING
+                    } else DialerPaneContent.AUDIO_SWITCHER
+                }
             },
             isActive = callUiState.currentAudioRoute.type != CallAudioState.ROUTE_EARPIECE || paneContent == DialerPaneContent.AUDIO_SWITCHER,
             icon = callUiState.currentAudioRoute.type.routeToIcon(true ),
@@ -253,11 +259,19 @@ fun CallBottomBar(
                                         .animateWidth(interactionSources[index])
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            painter = painterResource(action.icon),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
+                                        // for audio route icon
+                                        AnimatedContent(
+                                            targetState = action.icon,
+                                            transitionSpec = { slideInVertically { it } + fadeIn() togetherWith
+                                                    slideOutVertically { it } + fadeOut()
+                                            }
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(it),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        }
 //                                        Spacer(Modifier.height(4.dp))
 //                                        Text(
 //                                            text = stringResource(action.label),
