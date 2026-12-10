@@ -22,6 +22,7 @@
     <string name="call">Call</string>
     <string name="copy_number">Copy number</string>
     <string name="send_msg">Send message</string>
+    <string name="scroll_to_bottom">Scroll to bottom</string>
     <string name="send_scheduled_message" tools:ignore="MissingTranslation">Send scheduled message</string>
     <string name="delete">Delete</string>
     <string name="you_blocked_this_no">You blocked this number.</string>

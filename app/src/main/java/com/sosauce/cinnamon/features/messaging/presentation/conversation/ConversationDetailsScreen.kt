@@ -275,6 +275,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                     else -> {
                         ConversationBottomBar(
                             state = state,
+                            listState = listState,
                             prefilledMessage = prefilledMessage,
                             onSaveDraft = { draft ->
                                 onHandleConversationSettingsActions(
@@ -399,7 +400,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
 private enum class TopBarMode { DEFAULT, SELECTION, SEARCH }
 
 // Past this many items a smooth scroll gets slow, so we jump instead
-private const val SEARCH_ANIMATED_SCROLL_MAX_DISTANCE = 40
+internal const val SEARCH_ANIMATED_SCROLL_MAX_DISTANCE = 40
 
 @Composable
 private fun LazyItemScope.ConversationMessageItem(

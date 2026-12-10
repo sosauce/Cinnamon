@@ -29,7 +29,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.ripple
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.layout
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.SEARCH_ANIMATED_SCROLL_MAX_DISTANCE
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -116,6 +130,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun ConversationBottomBar(
     state: ConversationDetailsState,
+    listState: LazyListState,
     onSaveDraft: (String) -> Unit,
     prefilledMessage: String,
     onHandleConversationActions: (ConversationActions) -> Unit
@@ -217,6 +232,10 @@ fun ConversationBottomBar(
             .selfAlignHorizontally()
             .fillMaxWidth(0.95f)
     ) {
+        ScrollToBottomCookie(
+            listState = listState,
+            modifier = Modifier.align(Alignment.End)
+        )
         ScheduledTimeBanner(
             scheduledTime = bottomBarState.scheduledTime,
             onRemoveScheduledTime = viewModel::removeScheduledTime
@@ -290,6 +309,93 @@ fun ConversationBottomBar(
         }
     }
 }
+
+@Composable
+private fun ScrollToBottomCookie(
+    listState: LazyListState,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+    val isScrolledUp by remember { derivedStateOf { listState.firstVisibleItemIndex > 4 } }
+
+    AnimatedVisibility(
+        visible = isScrolledUp,
+        enter = scaleIn(bouncySpec()) + fadeIn(),
+        exit = scaleOut(bouncySpec()) + fadeOut(),
+        modifier = modifier
+    ) {
+        val spin by rememberScrollSpin(listState)
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val scale by animateFloatAsState(if (isPressed) 0.95f else 1f, bouncySpec())
+        val container = MaterialTheme.colorScheme.primaryContainer
+
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .size(56.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .clickable(interactionSource = interactionSource, indication = ripple()) {
+                    scope.launch {
+                        if (listState.firstVisibleItemIndex > SEARCH_ANIMATED_SCROLL_MAX_DISTANCE) {
+                            listState.scrollToItem(0)
+                        } else {
+                            listState.animateScrollToItem(0)
+                        }
+                    }
+                }
+        ) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer { rotationZ = spin }
+                    .background(container, MaterialShapes.Cookie9Sided.toShape())
+            )
+            Icon(
+                painter = painterResource(R.drawable.down),
+                contentDescription = stringResource(R.string.scroll_to_bottom),
+                tint = contentColorFor(container)
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberScrollSpin(listState: LazyListState): State<Float> {
+    val spin = remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current.density
+
+    LaunchedEffect(listState) {
+        var anchorKey: Any? = null
+        var anchorOffset = 0
+        var lastFrameNanos = 0L
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                val scrolledPx = visibleItems.firstOrNull { it.key == anchorKey }
+                    ?.let { it.offset - anchorOffset } ?: 0
+                val elapsedSeconds =
+                    if (lastFrameNanos == 0L) 0f else (frameNanos - lastFrameNanos) / 1_000_000_000f
+
+                spin.floatValue += scrolledPx / density * SPIN_DEGREES_PER_SCROLLED_DP +
+                        elapsedSeconds * IDLE_SPIN_DEGREES_PER_SECOND
+
+                anchorKey = visibleItems.firstOrNull()?.key
+                anchorOffset = visibleItems.firstOrNull()?.offset ?: 0
+                lastFrameNanos = frameNanos
+            }
+        }
+    }
+    return spin
+}
+
+private const val SPIN_DEGREES_PER_SCROLLED_DP = 1f
+private const val IDLE_SPIN_DEGREES_PER_SECOND = 9f
 
 @Composable
 private fun ColumnScope.ScheduledTimeBanner(
