@@ -19,8 +19,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +59,8 @@ import androidx.compose.runtime.retain.RetainedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
@@ -135,17 +139,16 @@ fun SharedTransitionScope.ConversationDetailsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var chatFontScale by rememberChatZoomScale()
     val pinchToZoom by rememberEnablePinchToZoom()
-    val transformState = rememberTransformableState { _, zoomChange, _, _ ->
-        chatFontScale = (chatFontScale * zoomChange).coerceIn(0.9f, 2.2f)
-    }
+    var liveFontScale by remember { mutableFloatStateOf(chatFontScale) }
+    LaunchedEffect(chatFontScale) { liveFontScale = chatFontScale }
     val isGroupChat = state.participants.size > 1
     val senderOf = rememberSenderResolver(state.participants)
 
     val density = LocalDensity.current
-    val scaledDensity = remember(density, chatFontScale) {
+    val scaledDensity = remember(density, liveFontScale) {
         Density(
             density = density.density,
-            fontScale = density.fontScale * chatFontScale
+            fontScale = density.fontScale * liveFontScale
         )
     }
 
@@ -290,7 +293,28 @@ fun SharedTransitionScope.ConversationDetailsScreen(
         ) { paddingValues ->
 
             Box(
-                Modifier.fillMaxSize()
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(pinchToZoom) {
+                        if (!pinchToZoom) return@pointerInput
+                        awaitEachGesture {
+                            awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial
+                            )
+                            var zoomed = false
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.count { it.pressed } >= 2) {
+                                    liveFontScale = (liveFontScale * event.calculateZoom())
+                                        .coerceIn(0.9f, 2.2f)
+                                    zoomed = true
+                                    event.changes.forEach { it.consume() }
+                                }
+                            } while (event.changes.any { it.pressed })
+                            if (zoomed) chatFontScale = liveFontScale
+                        }
+                    }
             ) {
                 AsyncImage(
                     model = state.settings.wallpaper,
@@ -308,11 +332,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .transformable(
-                                state = transformState,
-                                enabled = pinchToZoom
-                            ),
+                            .fillMaxSize(),
                         state = listState,
                         contentPadding = paddingValues,
                         reverseLayout = true
@@ -685,7 +705,7 @@ private fun GroupChatPreview() {
         alice to "\uD83C\uDF5C",
         null to "See you there"
     )
-    val messages = script.mapIndexed { index, (sender, body) ->
+    val messages = script.mapIndexed { index, [sender, body] ->
         CuteMessage(
             id = index.toLong(),
             body = body,
