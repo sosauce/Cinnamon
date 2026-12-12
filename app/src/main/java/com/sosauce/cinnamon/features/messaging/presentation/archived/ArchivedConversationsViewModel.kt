@@ -20,6 +20,7 @@ import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsAction
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsEvent
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.perform
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +46,7 @@ class ArchivedConversationsViewModel(
     private val _events = Channel<ConversationsEvent>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
@@ -75,7 +77,7 @@ class ArchivedConversationsViewModel(
         when (action) {
             is ConversationsAction.CallNumber -> {
                 viewModelScope.launch {
-                    when (val result = callLauncher.launchCall(action.number)) {
+                    when (val result = callLauncher.launchCall(action.number, confirmation = callConfirmation)) {
                         LaunchCallResult.NotAllowed -> _events.send(ConversationsEvent.RequestDefaultDialer)
                         is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
                             SimPickerState(action.number, result.choices)

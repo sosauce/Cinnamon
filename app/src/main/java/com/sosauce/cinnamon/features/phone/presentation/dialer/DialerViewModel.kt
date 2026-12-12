@@ -16,6 +16,8 @@ import com.sosauce.cinnamon.features.contacts.presentation.ContactsPager
 import com.sosauce.cinnamon.features.contacts.presentation.toPhoneContactsSelection
 import com.sosauce.cinnamon.features.incall.CallLauncher
 import com.sosauce.cinnamon.features.incall.LaunchCallResult
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +52,7 @@ class DialerViewModel(
     private val _events = Channel<DialerEvent>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
@@ -110,7 +113,11 @@ class DialerViewModel(
         when (action) {
             is DialerAction.CallNumber -> {
                 viewModelScope.launch {
-                    when (val result = callLauncher.launchCall(action.number)) {
+                    when (val result = callLauncher.launchCall(
+                        action.number,
+                        confirmation = callConfirmation,
+                        trigger = action.trigger
+                    )) {
                         LaunchCallResult.NotAllowed -> _events.send(DialerEvent.RequestDefaultDialer)
                         is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
                             SimPickerState(action.number, result.choices)
@@ -147,7 +154,7 @@ data class DialerState(
 )
 
 sealed interface DialerAction {
-    data class CallNumber(val number: String) : DialerAction
+    data class CallNumber(val number: String, val trigger: CallTrigger = CallTrigger.EXPLICIT) : DialerAction
     data class PickSim(val sim: SimChoice) : DialerAction
     data object DismissSimPicker : DialerAction
 }

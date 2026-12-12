@@ -46,6 +46,7 @@ import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
 import com.sosauce.cinnamon.features.messaging.domain.Participant
 import com.sosauce.cinnamon.features.messaging.domain.listKey
 import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.Dispatchers
@@ -258,6 +259,7 @@ class ConversationDetailsViewModel(
     private val _events = Channel<ConversationDetailsEvents>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
@@ -379,7 +381,7 @@ class ConversationDetailsViewModel(
 
             is ConversationActions.CallNumber -> viewModelScope.launch {
                 val result = callLauncher.launchCall(
-                    action.number
+                    action.number, confirmation = callConfirmation
                 )
                 if (result == LaunchCallResult.NotAllowed) {
                     _events.send(ConversationDetailsEvents.RequestDefaultDialer)
