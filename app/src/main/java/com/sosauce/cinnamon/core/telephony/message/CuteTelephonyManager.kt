@@ -1,6 +1,7 @@
 package com.sosauce.cinnamon.core.telephony.message
 
 import android.app.PendingIntent
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -27,6 +28,8 @@ import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.blockNumbers
 import com.sosauce.cinnamon.core.utils.getFileName
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
+import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
+import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
@@ -72,6 +75,63 @@ class CuteTelephonyManager(
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    /**
+     * An SMS reuses its provider row, flipped back to outbox,
+     * while an MMS is sent again with its parts before the failed row is removed.
+     *
+     * @return false when the message couldn't be sent because Cinnamon isn't the default SMS
+     * app
+     */
+    suspend fun retryMessage(
+        message: CuteMessage,
+        addresses: List<String>
+    ): Boolean {
+        if (message.type != MessageType.FAILED) return true
+        if (!PermissionUtils.isDefaultSmsApp(context)) return false
+
+        return try {
+            if (message.isMms) {
+                sendSmsOrMms(
+                    addresses = addresses,
+                    message = message.body,
+                    attachments = message.attachment?.attachmentDetails.orEmpty().fastMap { it.uri }
+                )
+                // parts are gone with the row, so only now can the failed one be removed
+                context.contentResolver.delete(
+                    ContentUris.withAppendedId(Telephony.Mms.CONTENT_URI, message.id),
+                    null,
+                    null
+                )
+            } else {
+                retrySms(message)
+            }
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private suspend fun retrySms(message: CuteMessage) = withContext(Dispatchers.IO) {
+        val uri = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, message.id)
+        val address = context.contentResolver.query(
+            uri,
+            arrayOf(Telephony.Sms.ADDRESS),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        } ?: return@withContext
+
+        context.contentResolver.update(
+            uri,
+            contentValuesOf(Telephony.Sms.TYPE to Telephony.Sms.MESSAGE_TYPE_OUTBOX),
+            null,
+            null
+        )
+        sendSms(address, message.body, existingUri = uri)
     }
 
     private suspend fun sendSmsOrMms(
@@ -144,12 +204,13 @@ class CuteTelephonyManager(
     // TODO, check if saved default sim is still active, if not, set back to default device sim?
     private suspend fun sendSms(
         address: String,
-        message: String
+        message: String,
+        existingUri: Uri? = null
     ) = withContext(Dispatchers.IO) {
         val smsManager = getSmsManager(userPreferences.defaultMessagesSim.first())
-        val messageUri =
-            saveSmsToDevice(address, message, Telephony.Sms.MESSAGE_TYPE_OUTBOX, read = 1)
-                ?: return@withContext
+        val messageUri = existingUri
+            ?: saveSmsToDevice(address, message, Telephony.Sms.MESSAGE_TYPE_OUTBOX, read = 1)
+            ?: return@withContext
 
         val parts = smsManager.divideMessage(message)
         val sentIntents = List(parts.size) { index ->

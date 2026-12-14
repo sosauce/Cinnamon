@@ -301,6 +301,18 @@ class ConversationDetailsViewModel(
                 }
             }
 
+            is ConversationActions.RetryMessage -> {
+                viewModelScope.launch {
+                    val sent = cuteTelephonyManager.retryMessage(
+                        message = action.message,
+                        addresses = state.value.participants.fastMap { it.rawNumber }
+                    )
+                    if (!sent) {
+                        _events.send(ConversationDetailsEvents.RequestDefaultSmsApp)
+                    }
+                }
+            }
+
             is ConversationActions.ClearThreadNotifications -> messageNotificationManager.clearThreadNotifications(
                 threadId
             )
@@ -477,6 +489,10 @@ sealed interface ConversationActions {
 
     data class ScheduleMessage(
         val scheduledMessageEntity: ScheduledMessageEntity
+    ) : ConversationActions
+
+    data class RetryMessage(
+        val message: CuteMessage
     ) : ConversationActions
 
     data class DownloadMmsImage(val image: Uri) : ConversationActions

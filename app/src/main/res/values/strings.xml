@@ -158,6 +158,8 @@
     <string name="no_result_found">No result found !</string>
     <string name="no_result_found_desc">Better luck next time !</string>
     <string name="not_sent">Not sent</string>
+    <string name="tap_to_retry">tap to retry</string>
+    <string name="retry">Retry</string>
     <string name="sending">Sending…</string>
     <string name="new_chat">New chat</string>
     <string name="new_group_chat">New group chat</string>

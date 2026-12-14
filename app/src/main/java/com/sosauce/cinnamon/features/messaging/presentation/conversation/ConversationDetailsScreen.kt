@@ -502,10 +502,13 @@ private fun LazyItemScope.ConversationMessageItem(
                 isGroupChat = isGroupChat,
                 isTimestampVisible = isTimestampVisible,
                 onClick = {
-                    if (sweetSelectState.isInSelectionMode) {
-                        sweetSelectState.toggle(message)
-                    } else {
-                        isTimestampVisible = !isTimestampVisible
+                    when {
+                        sweetSelectState.isInSelectionMode -> sweetSelectState.toggle(message)
+                        message.type == MessageType.FAILED -> onHandleConversationActions(
+                            ConversationActions.RetryMessage(message)
+                        )
+
+                        else -> isTimestampVisible = !isTimestampVisible
                     }
                 },
                 onLongClick = {
@@ -550,7 +553,8 @@ private fun LazyItemScope.ConversationMessageItem(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = stringResource(R.string.not_sent),
+                                        text = stringResource(R.string.not_sent) + ", " +
+                                                stringResource(R.string.tap_to_retry),
                                         style = MaterialTheme.typography.labelLargeEmphasized,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -632,33 +636,52 @@ private fun messageSelectActions(
         )
     }
 
-    return listOf(
-        SelectOverlayAction(
-            label = stringResource(R.string.forward),
-            icon = R.drawable.forward,
-            onClick = { onNavigate(Screen.Forwarding(message.body)) }
-        ),
-        SelectOverlayAction(
-            label = stringResource(R.string.copy),
-            icon = R.drawable.copy,
-            onClick = {
-                scope.launch(Dispatchers.IO) {
-                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", message.body)))
-                }
-            }
-        ),
-        SelectOverlayAction(
-            label = stringResource(R.string.info),
-            icon = R.drawable.info,
-            onClick = { showInfoDialog = true }
-        ),
-        SelectOverlayAction(
-            label = stringResource(R.string.delete),
-            icon = R.drawable.delete,
-            isDestructive = true,
-            onClick = { showDeleteDialog = true }
+    return buildList {
+        if (message.type == MessageType.FAILED) {
+            add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.retry),
+                    icon = R.drawable.restart_alt,
+                    onClick = {
+                        onHandleConversationActions(ConversationActions.RetryMessage(message))
+                    }
+                )
+            )
+        }
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.forward),
+                icon = R.drawable.forward,
+                onClick = { onNavigate(Screen.Forwarding(message.body)) }
+            )
         )
-    )
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.copy),
+                icon = R.drawable.copy,
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", message.body)))
+                    }
+                }
+            )
+        )
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.info),
+                icon = R.drawable.info,
+                onClick = { showInfoDialog = true }
+            )
+        )
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.delete),
+                icon = R.drawable.delete,
+                isDestructive = true,
+                onClick = { showDeleteDialog = true }
+            )
+        )
+    }
 }
 
 /**
