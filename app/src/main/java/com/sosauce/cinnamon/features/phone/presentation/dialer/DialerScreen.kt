@@ -66,6 +66,7 @@ import com.sosauce.cinnamon.features.contacts.presentation.components.FavoriteCo
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.NumberPickerDialog
 import com.sosauce.cinnamon.features.contacts.presentation.contactsList
 import com.sosauce.cinnamon.features.incall.presentation.components.DisableSoftKeyboard
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.nekobites.components.LoadingBox
 import com.sosauce.nekobites.components.NoXFound
 
@@ -101,10 +102,11 @@ fun SharedTransitionScope.DialerScreen(
 
     numberPickerContact?.let { contact ->
         NumberPickerDialog(
+            callRecipient = contact.displayName,
             onDismissRequest = { numberPickerContact = null },
             onPickNumber = { number ->
                 numberPickerContact = null
-                onHandleDialerAction(DialerAction.CallNumber(number))
+                onHandleDialerAction(DialerAction.CallNumber(number, CallTrigger.NUMBER_PICKER))
             },
             phoneNumbers = contact.phoneNumbers.fastMap { it.number }
         )
@@ -278,7 +280,7 @@ fun SharedTransitionScope.DialerScreen(
                         numberPickerContact = contact
                     } else {
                         contact.phoneNumbers.firstOrNull()?.let {
-                            onHandleDialerAction(DialerAction.CallNumber(it.number))
+                            onHandleDialerAction(DialerAction.CallNumber(it.number, CallTrigger.IMPLICIT))
                         }
                     }
                 }

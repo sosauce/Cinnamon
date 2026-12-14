@@ -453,6 +453,7 @@
     </plurals>
     <string name="about_contact">About %1$s</string>
     <string name="confirm_call_to">Call %1$s?</string>
+    <string name="call_recipient">Call %1$s</string>
     <string name="speed_dial">Speed dial</string>
     <string name="speed_dial_desc">Long-press a key on the dialpad to call its contact</string>
     <string name="unassign_speed_dial">Remove speed dial</string>

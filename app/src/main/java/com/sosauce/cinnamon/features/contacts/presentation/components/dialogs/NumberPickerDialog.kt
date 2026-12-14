@@ -5,9 +5,12 @@ package com.sosauce.cinnamon.features.contacts.presentation.components.dialogs
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +29,8 @@ import com.sosauce.cinnamon.core.utils.beautifyNumber
 fun NumberPickerDialog(
     onDismissRequest: () -> Unit,
     onPickNumber: (String) -> Unit,
-    phoneNumbers: List<String>
+    phoneNumbers: List<String>,
+    callRecipient: String? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -36,7 +40,13 @@ fun NumberPickerDialog(
                 contentDescription = null
             )
         },
-        title = { Text(stringResource(R.string.select_number)) },
+        title = {
+            when {
+                callRecipient == null -> Text(stringResource(R.string.select_number))
+                callRecipient.isBlank() -> Text(stringResource(R.string.call))
+                else -> Text(stringResource(R.string.call_recipient, callRecipient))
+            }
+        },
         confirmButton = {
             TextButton(
                 onClick = onDismissRequest,
@@ -46,17 +56,25 @@ fun NumberPickerDialog(
             }
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 phoneNumbers.fastForEachIndexed { index, number ->
                     CuteListItem(
                         onClick = { onPickNumber(number) },
                         shape = CuteListItemDefaults.getItemShape(index, phoneNumbers.count()),
                         backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         leadingContent = {
-                            Text(
-                                text = "${index + 1}.",
-                                modifier = Modifier.padding(start = 10.dp)
-                            )
+                            if (callRecipient == null) {
+                                Text(
+                                    text = "${index + 1}.",
+                                    modifier = Modifier.padding(start = 10.dp)
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.call),
+                                    contentDescription = stringResource(R.string.call),
+                                    modifier = Modifier.padding(start = 12.dp)
+                                )
+                            }
                         }
                     ) {
                         Text(number.beautifyNumber())
