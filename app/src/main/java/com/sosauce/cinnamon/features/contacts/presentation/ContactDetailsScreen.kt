@@ -59,8 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -375,6 +377,7 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                         }
                                     }
                                 )
+                                val haptics = LocalHapticFeedback.current
                                 CuteListItem(
                                     onClick = {
                                         onHandleContactDetailsAction(
@@ -394,6 +397,9 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                         Switch(
                                             checked = state.details.sendToVoicemail,
                                             onCheckedChange = {
+                                                haptics.performHapticFeedback(
+                                                    if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                                )
                                                 onHandleContactDetailsAction(ContactDetailsAction.SetSendToVoicemail(it))
                                             },
                                             modifier = Modifier.padding(end = 10.dp)

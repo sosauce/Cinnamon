@@ -96,10 +96,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -143,6 +145,7 @@ fun ConversationBottomBar(
     val context = LocalContext.current
     val resources = LocalResources.current
     val showCharCount by rememberShowCharCount()
+    val haptics = LocalHapticFeedback.current
 
     var showSchedulerDialog by remember { mutableStateOf(false) }
     var isActionPickerExpanded by remember { mutableStateOf(false) }
@@ -282,6 +285,7 @@ fun ConversationBottomBar(
                     isScheduled = bottomBarState.scheduledTime != null,
                     enabled = (bottomBarState.message.isNotEmpty() && bottomBarState.message.isNotBlank()) || bottomBarState.attachments.isNotEmpty(),
                     onClick = send@{
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (bottomBarState.scheduledTime != null && bottomBarState.attachments.isEmpty()) {
                             onHandleConversationActions(
                                 ConversationActions.ScheduleMessage(

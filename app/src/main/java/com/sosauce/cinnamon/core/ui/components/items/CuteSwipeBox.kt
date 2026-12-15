@@ -78,8 +78,8 @@ fun CuteSwipeBox(
     LaunchedEffect(state) {
         snapshotFlow { state.targetValue }
             .drop(1)
-            .collect {
-                if (state.settledValue == SwipeToDismissBoxValue.Settled) {
+            .collect { target ->
+                if (target != SwipeToDismissBoxValue.Settled && state.settledValue == SwipeToDismissBoxValue.Settled) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
             }

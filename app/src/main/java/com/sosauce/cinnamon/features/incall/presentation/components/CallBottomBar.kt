@@ -54,6 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,7 @@ fun CallBottomBar(
     val isEnded = callUiState.callState == CallUiState.ENDED
     val isHolding = callUiState.isHolding
     val isMuted = callUiState.isMuted
+    val haptics = LocalHapticFeedback.current
 
     val actions = listOf(
         CallAction(
@@ -238,7 +241,12 @@ fun CallBottomBar(
                             buttonGroupContent = {
                                 ToggleButton(
                                     checked = action.isActive,
-                                    onCheckedChange = { action.onClick() },
+                                    onCheckedChange = { checked ->
+                                        haptics.performHapticFeedback(
+                                            if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                        )
+                                        action.onClick()
+                                    },
                                     enabled = !isEnded,
                                     interactionSource = interactionSources[index],
                                     shapes = when (index) {
@@ -288,7 +296,10 @@ fun CallBottomBar(
                 }
 
                 Button(
-                    onClick = { onCallAction(CallAction.HangUp) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                        onCallAction(CallAction.HangUp)
+                    },
                     enabled = !isEnded,
                     shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
