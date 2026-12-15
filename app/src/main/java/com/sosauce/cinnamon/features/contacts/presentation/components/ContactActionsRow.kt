@@ -27,6 +27,7 @@ import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsAction
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsState
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.NumberPickerDialog
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -93,6 +94,7 @@ fun ContactActionsRow(
 
     if (showNumberPicker) {
         NumberPickerDialog(
+            callRecipient = state.contact.displayName.takeIf { action == NumberPickerAction.CALL },
             onDismissRequest = { showNumberPicker = false },
             onPickNumber = { number ->
                 showNumberPicker = false
@@ -103,9 +105,7 @@ fun ContactActionsRow(
                     }
 
                     NumberPickerAction.CALL -> onHandleContactDetailsAction(
-                        ContactDetailsAction.CallNumber(
-                            number
-                        )
+                        ContactDetailsAction.CallNumber(number, CallTrigger.NUMBER_PICKER)
                     )
                 }
             },
@@ -149,7 +149,7 @@ private data class ContactActionsItem(
     val tint: Color? = null
 )
 
-private enum class NumberPickerAction {
+internal enum class NumberPickerAction {
     MESSAGE,
     CALL
 }

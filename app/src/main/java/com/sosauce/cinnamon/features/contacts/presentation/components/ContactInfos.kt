@@ -53,6 +53,7 @@ import com.sosauce.cinnamon.core.utils.formateEventDate
 import com.sosauce.cinnamon.core.utils.safeStartActivity
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsAction
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsState
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.nekobites.animations.bouncySpec
 
 @Composable
@@ -112,7 +113,7 @@ fun ContactInfos(
                         onClick = {
                             onHandleContactDetailsAction(
                                 ContactDetailsAction.CallNumber(
-                                    number.number
+                                    number.number, CallTrigger.IMPLICIT
                                 )
                             )
                         },
