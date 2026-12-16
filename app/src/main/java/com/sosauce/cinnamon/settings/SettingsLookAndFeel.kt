@@ -88,7 +88,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
 
     SettingsGroup(title = stringResource(R.string.appearance)) {
         SettingsPicker(title = stringResource(R.string.theme)) {
-            items(themes, key = { it.value }) { option ->
+            items(themes, key = { it.value }, contentType = { "theme" }) { option ->
                 SelectableTile(
                     selected = theme == option.value,
                     onClick = { theme = option.value },
@@ -104,7 +104,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             }
         }
         SettingsPicker(title = stringResource(R.string.palette)) {
-            items(palettes, key = { it }) { palette ->
+            items(palettes, key = { it }, contentType = { "palette" }) { palette ->
                 PaletteTile(
                     paletteStyle = palette,
                     selected = palette == paletteStyle,

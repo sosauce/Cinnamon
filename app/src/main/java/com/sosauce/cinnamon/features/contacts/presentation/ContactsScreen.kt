@@ -326,7 +326,8 @@ fun LazyListScope.contactsList(
             ) {
                 items(
                     items = favorites,
-                    key = { it.id }
+                    key = { it.id },
+                    contentType = { "favorite" }
                 ) { contact -> favoriteContactItem(contact) }
             }
         }

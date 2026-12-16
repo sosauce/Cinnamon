@@ -200,15 +200,14 @@ fun MediaViewerDialog(
                 ) {
                     itemsIndexed(
                         items = medias,
-                        key = { _, media -> media.id }
+                        key = { _, media -> media.id },
+                        contentType = { _, _ -> "thumbnail" }
                     ) { index, media ->
-                        val isSelected = index == pagerState.currentPage
-                        val size by animateDpAsState(if (isSelected) 64.dp else 52.dp)
                         MediaThumbnail(
                             media = media,
-                            size = size,
-                            isSelected = isSelected,
-                            dimmed = !isSelected,
+                            size = 52.dp,
+                            selectedSize = 64.dp,
+                            isSelectedProvider = { index == pagerState.currentPage },
                             onClick = { scope.launch { pagerState.animateScrollToPage(index) } }
                         )
                     }
@@ -413,11 +412,18 @@ fun MediaThumbnail(
     media: CuteAttachment.AttachmentDetails,
     modifier: Modifier = Modifier,
     size: Dp? = null,
+    selectedSize: Dp? = null,
     isSelected: Boolean = false,
     dimmed: Boolean = false,
+    isSelectedProvider: (() -> Boolean)? = null,
     onClick: () -> Unit
 ) {
-    val dimAlpha by animateFloatAsState(if (dimmed) 0.5f else 0f)
+    val selected = isSelectedProvider?.invoke() ?: isSelected
+    val isDimmed = if (isSelectedProvider != null) !selected else dimmed
+    val targetSize = if (selected && selectedSize != null) selectedSize else size
+    val animatedSize by animateDpAsState(targetValue = targetSize ?: 52.dp)
+    val resolvedSize = if (size != null || selectedSize != null) animatedSize else null
+    val dimAlpha by animateFloatAsState(if (isDimmed) 0.5f else 0f)
     val shape = RoundedCornerShape(12.dp)
     val description = stringResource(
         if (media.attachmentType == AttachmentType.VIDEO) R.string.video else R.string.image
@@ -425,11 +431,11 @@ fun MediaThumbnail(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .then(if (size != null) Modifier.size(size) else Modifier)
+            .then(if (resolvedSize != null) Modifier.size(resolvedSize) else Modifier)
             .clip(shape)
             .border(
                 width = 2.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                 shape = shape
             )
             .clickable(onClickLabel = description, onClick = onClick)
@@ -441,7 +447,7 @@ fun MediaThumbnail(
             modifier = Modifier.fillMaxSize()
         )
         if (media.attachmentType == AttachmentType.VIDEO) {
-            PlayBadge(small = size != null)
+            PlayBadge(small = resolvedSize != null)
         }
         Box(
             modifier = Modifier

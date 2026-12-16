@@ -61,7 +61,8 @@ fun ForwardingScreen(
             ) {
                 items(
                     items = state.conversations,
-                    key = { it.threadId }
+                    key = { it.threadId },
+                    contentType = { "conversation" }
                 ) { conversation ->
                     Conversation(
                         modifier = Modifier.animateItem(),

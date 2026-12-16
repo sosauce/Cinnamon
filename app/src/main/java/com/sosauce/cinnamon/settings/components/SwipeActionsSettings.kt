@@ -55,7 +55,7 @@ private fun SwipeActionPicker(
     onSelect: (String) -> Unit
 ) {
     SettingsPicker(title = stringResource(title)) {
-        items(options, key = { it.value }) { option ->
+        items(options, key = { it.value }, contentType = { "action" }) { option ->
             SelectableTile(
                 selected = selected == option.value,
                 onClick = { onSelect(option.value) },

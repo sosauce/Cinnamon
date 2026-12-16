@@ -64,6 +64,7 @@ import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.nekobites.animations.rememberAnimatedShape
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 @SuppressLint("UnsafeOptInUsageError")
@@ -113,15 +114,6 @@ fun AudioAttachment(
         }
     }
 
-    // Single polling loop while playing, restarts/stops with the playing state
-    LaunchedEffect(isPlayerPlaying) {
-        while (isPlayerPlaying) {
-            position = player.currentPosition.toFloat()
-            delay(1.seconds)
-        }
-    }
-
-
     val contentColor = contentColorFor(bubbleColor)
     val playInteractionSource = rememberInteractionSource()
     val isPressed by playInteractionSource.collectIsPressedAsState()
@@ -137,11 +129,20 @@ fun AudioAttachment(
     val rotation = remember { Animatable(0f) }
 
     LaunchedEffect(isPlayerPlaying) {
-        while (isPlayerPlaying) {
-            rotation.animateTo(
-                targetValue = rotation.value + 360f,
-                animationSpec = tween(10000, easing = LinearEasing)
-            )
+        if (!isPlayerPlaying) return@LaunchedEffect
+        launch {
+            while (isPlayerPlaying) {
+                position = player.currentPosition.toFloat()
+                delay(1.seconds)
+            }
+        }
+        launch {
+            while (isPlayerPlaying) {
+                rotation.animateTo(
+                    targetValue = rotation.value + 360f,
+                    animationSpec = tween(10000, easing = LinearEasing)
+                )
+            }
         }
     }
 

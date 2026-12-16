@@ -53,7 +53,7 @@ fun SettingsMessages() {
                 title = stringResource(R.string.default_sim),
                 description = stringResource(R.string.default_sim_messages)
             ) {
-                items(sims, key = { it.subId }) { sim ->
+                items(sims, key = { it.subId }, contentType = { "sim" }) { sim ->
                     SimSelector(
                         simCard = sim,
                         isDefaultSim = defaultMessagesSims == sim.subId,

@@ -13,7 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +30,7 @@ import com.sosauce.cinnamon.core.utils.safeStartActivity
 import org.koin.compose.koinInject
 
 /**
- * Full-screen lock drawn above the app content. It's opaque and swallows touches, the app is
+ * Full-screen lock drawn above the app content. The app is
  * unlocked through [AppLockManager] once the PIN/biometric is verified.
  *
  * @param onExit Called on back press, the content behind must not be reachable
@@ -46,7 +46,7 @@ fun AppLockScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     var showForgotPin by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    SideEffect {
         // Don't leave the keyboard of a conversation open above the lock
         focusManager.clearFocus(force = true)
         keyboardController?.hide()

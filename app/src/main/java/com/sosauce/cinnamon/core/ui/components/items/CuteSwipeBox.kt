@@ -15,8 +15,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -28,10 +28,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sosauce.nekobites.animations.bouncySpec
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 
@@ -67,7 +66,6 @@ fun CuteSwipeBox(
     val state = rememberSwipeToDismissBoxState(
         positionalThreshold = { totalDistance -> totalDistance * TRIGGER_FRACTION }
     )
-    var width by remember { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val startAction = if (isRtl) leftAction else rightAction
@@ -75,14 +73,12 @@ fun CuteSwipeBox(
     val currentIsHeld by rememberUpdatedState(isHeld)
     val contentBackground = MaterialTheme.colorScheme.background
 
-    LaunchedEffect(state) {
-        snapshotFlow { state.targetValue }
-            .drop(1)
-            .collect { target ->
-                if (target != SwipeToDismissBoxValue.Settled && state.settledValue == SwipeToDismissBoxValue.Settled) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                }
-            }
+    SideEffect(state.targetValue) {
+        if (state.targetValue != SwipeToDismissBoxValue.Settled &&
+            state.settledValue == SwipeToDismissBoxValue.Settled
+        ) {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
     }
 
     LaunchedEffect(state.settledValue) {
@@ -110,7 +106,6 @@ fun CuteSwipeBox(
     SwipeToDismissBox(
         state = state,
         modifier = modifier
-            .onSizeChanged { width = it.width }
             .semantics { customActions = accessibilityActions },
         enableDismissFromStartToEnd = startAction != null,
         enableDismissFromEndToStart = endAction != null,
@@ -127,7 +122,7 @@ fun CuteSwipeBox(
                 SwipeBackground(
                     action = action,
                     isArmed = state.targetValue != SwipeToDismissBoxValue.Settled,
-                    progress = (abs(state.requireOffset()) / (width * TRIGGER_FRACTION)).coerceIn(0f, 1f),
+                    offsetProvider = { state.requireOffset() },
                     alignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
                 )
             }
@@ -152,20 +147,12 @@ fun CuteSwipeBox(
 private fun SwipeBackground(
     action: CuteSwipeAction,
     isArmed: Boolean,
-    progress: Float,
+    offsetProvider: () -> Float,
     alignment: Alignment
 ) {
     val colors = MaterialTheme.colorScheme
-    val containerColor = lerp(
-        colors.surfaceContainerHigh,
-        if (action.isDestructive) colors.error else colors.primary,
-        progress
-    )
-    val iconColor = lerp(
-        colors.onSurfaceVariant,
-        if (action.isDestructive) colors.onError else colors.onPrimary,
-        progress
-    )
+    val targetColor = if (action.isDestructive) colors.error else colors.primary
+    val targetIconColor = if (action.isDestructive) colors.onError else colors.onPrimary
     val iconScale by animateFloatAsState(
         targetValue = if (isArmed) 1.2f else 1f,
         animationSpec = bouncySpec()
@@ -176,15 +163,21 @@ private fun SwipeBackground(
             .fillMaxSize()
             .padding(horizontal = 5.dp, vertical = 1.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(containerColor)
+            .drawBehind {
+                val progress = (abs(offsetProvider()) / (size.width * TRIGGER_FRACTION)).coerceIn(0f, 1f)
+                drawRect(lerp(colors.surfaceContainerHigh, targetColor, progress))
+            }
             .padding(horizontal = 24.dp),
         contentAlignment = alignment
     ) {
         Icon(
             painter = painterResource(action.icon),
             contentDescription = null,
-            tint = iconColor,
             modifier = Modifier.graphicsLayer {
+                val progress = (abs(offsetProvider()) / (size.width * TRIGGER_FRACTION)).coerceIn(0f, 1f)
+                colorFilter = ColorFilter.tint(
+                    lerp(colors.onSurfaceVariant, targetIconColor, progress)
+                )
                 scaleX = iconScale
                 scaleY = iconScale
             }

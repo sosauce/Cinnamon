@@ -138,7 +138,8 @@ fun VoicemailScreen(
                 if (state.voicemails.isNotEmpty()) {
                     items(
                         items = state.voicemails,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "voicemail" }
                     ) { voicemail ->
 
                         val isSelected by sweetSelectState.isSelectedAsState(voicemail)

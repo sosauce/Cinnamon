@@ -35,7 +35,7 @@ fun SettingsNavigation() {
             title = stringResource(R.string.default_launch_screen),
             description = stringResource(R.string.default_tab)
         ) {
-            items(screens, key = { it.value }) { screen ->
+            items(screens, key = { it.value }, contentType = { "screen" }) { screen ->
                 val selected = initialScreen == screen.value
                 SelectableTile(
                     selected = selected,

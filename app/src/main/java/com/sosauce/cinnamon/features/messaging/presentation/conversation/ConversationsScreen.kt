@@ -34,7 +34,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -294,12 +293,11 @@ private fun LazyListScope.threadsList(
         ) {
             items(
                 items = pinnedConversations,
-                key = { it.threadId }
+                key = { it.threadId },
+                contentType = { "pinned" }
             ) { conversation ->
 
-                val isSelected by remember(conversation) {
-                    derivedStateOf { sweetSelectState.isSelected(conversation) }
-                }
+                val isSelected by sweetSelectState.isSelectedAsState(conversation)
 
                 SelectOverlayItem(
                     modifier = Modifier
@@ -341,7 +339,8 @@ private fun LazyListScope.threadsList(
     with(sharedTransitionScope) {
         items(
             count = conversationCount,
-            key = conversationKey
+            key = conversationKey,
+            contentType = { "conversation" }
         ) { index ->
             val conversation = conversationAt(index) ?: return@items
 

@@ -65,7 +65,8 @@ fun SettingsPhone() {
             ) {
                 items(
                     items = allHandles.keys.toList(),
-                    key = { it.accountHandle }
+                    key = { it.accountHandle },
+                    contentType = { "account" }
                 ) { account ->
                     val handle = allHandles[account] ?: return@items
                     PhoneAccountHandleSelector(

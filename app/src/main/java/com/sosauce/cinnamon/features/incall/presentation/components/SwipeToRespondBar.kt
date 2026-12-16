@@ -33,7 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -123,10 +125,10 @@ fun SwipeToRespondBar(
     ) {
         val maxOffset = with(density) { ((maxWidth - ThumbSize) / 2 - BarPadding).toPx() }
         val progress by remember(maxOffset) {
-            derivedStateOf { (offset.value / maxOffset).coerceIn(-1f, 1f) }
+            computedStateOf { (offset.value / maxOffset).coerceIn(-1f, 1f) }
         }
         val isPastThreshold by remember {
-            derivedStateOf { abs(progress) >= TRIGGER_THRESHOLD }
+            computedStateOf { abs(progress) >= TRIGGER_THRESHOLD }
         }
 
         LaunchedEffect(isPastThreshold) {
@@ -155,19 +157,6 @@ fun SwipeToRespondBar(
             )
         }
 
-        val towardAnswer = progress >= 0f
-        val strength = abs(progress)
-        val thumbColor = lerp(
-            colors.secondaryContainer,
-            if (towardAnswer) colors.primary else colors.error,
-            strength
-        )
-        val thumbContentColor = lerp(
-            colors.onSecondaryContainer,
-            if (towardAnswer) colors.onPrimary else colors.onError,
-            strength
-        )
-
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -175,12 +164,20 @@ fun SwipeToRespondBar(
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
                 .size(ThumbSize)
                 .graphicsLayer {
-                    val scale = 1f + 0.08f * strength
+                    val scale = 1f + 0.08f * abs(progress)
                     scaleX = scale
                     scaleY = scale
                 }
                 .clip(RoundedCornerShape(thumbCorner))
-                .background(thumbColor)
+                .drawBehind {
+                    drawRect(
+                        color = lerp(
+                            colors.secondaryContainer,
+                            if (progress >= 0f) colors.primary else colors.error,
+                            abs(progress)
+                        )
+                    )
+                }
                 .draggable(
                     state = rememberDraggableState { delta ->
                         scope.launch {
@@ -214,11 +211,17 @@ fun SwipeToRespondBar(
             Icon(
                 painter = painterResource(R.drawable.phone_filled),
                 contentDescription = null,
-                tint = thumbContentColor,
                 modifier = Modifier
                     .size(ButtonDefaults.MediumIconSize)
                     .graphicsLayer {
                         rotationZ = HANG_UP_ROTATION * (-progress).coerceAtLeast(0f) + shake * shakeAmount
+                        colorFilter = ColorFilter.tint(
+                            lerp(
+                                colors.onSecondaryContainer,
+                                if (progress >= 0f) colors.onPrimary else colors.onError,
+                                abs(progress)
+                            )
+                        )
                     }
             )
         }

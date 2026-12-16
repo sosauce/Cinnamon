@@ -223,6 +223,9 @@ fun SharedTransitionScope.ConversationDetailsScreen(
     LoadingBox(
         isLoading = state.isLoading
     ) {
+        val screenOpenedAt = remember { System.currentTimeMillis() }
+        val scheduledKeysOnOpen = remember { state.scheduledMessages.map { it.listKey }.toSet() }
+        val animatedBubbleKeys = remember { mutableSetOf<String>() }
         Scaffold(
             topBar = {
                 AnimatedContent(
@@ -349,6 +352,14 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                                 val older = messageAt(listIndex + 1)
                                 val newer = messageAt(listIndex - 1)
                                 val isOldest = listIndex == totalCount - 1
+                                val animateIn = remember(message.listKey) {
+                                    val isNew = if (message.isScheduled) {
+                                        message.listKey !in scheduledKeysOnOpen
+                                    } else {
+                                        message.timestamp >= screenOpenedAt
+                                    }
+                                    isNew && animatedBubbleKeys.add(message.listKey)
+                                }
 
                                 ConversationMessageItem(
                                     message = message,
@@ -363,6 +374,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                                     senderOf = senderOf,
                                     highlightQuery = highlightQuery,
                                     isFocusedMatch = focusedMatchKey == message.listKey,
+                                    animateIn = animateIn,
                                     onHandleConversationActions = onHandleConversationActions,
                                     onNavigate = onNavigate
                                 )
@@ -435,6 +447,7 @@ private fun LazyItemScope.ConversationMessageItem(
     senderOf: (CuteMessage) -> Participant?,
     highlightQuery: String?,
     isFocusedMatch: Boolean,
+    animateIn: Boolean = false,
     onHandleConversationActions: (ConversationActions) -> Unit,
     onNavigate: (Screen) -> Unit
 ) {
@@ -520,6 +533,7 @@ private fun LazyItemScope.ConversationMessageItem(
                 },
                 sender = sender,
                 onSenderClick = { sender?.let { onNavigate(it.contactScreen()) } },
+                animateIn = animateIn,
                 statusContent = {
                     AnimatedContent(
                         targetState = message.type
@@ -752,7 +766,11 @@ private fun GroupChatPreview() {
         }
 
         LazyColumn(reverseLayout = true) {
-            itemsIndexed(messages, key = { _, message -> message.listKey }) { index, message ->
+            itemsIndexed(
+                messages,
+                key = { _, message -> message.listKey },
+                contentType = { _, _ -> "message" }
+            ) { index, message ->
                 ConversationMessageItem(
                     message = message,
                     older = messages.getOrNull(index + 1),

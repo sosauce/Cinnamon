@@ -143,7 +143,8 @@ fun ContactGroupsSheet(
             }
             itemsIndexed(
                 items = groups,
-                key = { _, group -> group.id }
+                key = { _, group -> group.id },
+                contentType = { _, _ -> "group" }
             ) { index, group ->
                 CuteListItem(
                     modifier = Modifier.animateItem(),

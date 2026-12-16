@@ -39,7 +39,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.layout
@@ -88,7 +88,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
@@ -98,7 +100,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -248,19 +249,22 @@ fun ConversationBottomBar(
             onRemoveAttachment = viewModel::removeAttachment
         )
 
-        val density = LocalDensity.current
-        var barHeight by remember { mutableStateOf(0.dp) }
-        val cornerRadius = (barHeight / 2).coerceAtMost(28.dp)
+        val containerColor = MaterialTheme.colorScheme.surfaceContainer
 
         Column(
             modifier = Modifier
                 .imePadding()
                 .navigationBarsPadding()
-                .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(cornerRadius),
-                )
+                .drawWithCache {
+                    val cornerRadius = (size.height / 2f).coerceAtMost(28.dp.toPx())
+                    onDrawBehind {
+                        drawRoundRect(
+                            color = containerColor,
+                            size = size,
+                            cornerRadius = CornerRadius(cornerRadius),
+                        )
+                    }
+                }
                 .padding(6.dp)
         ) {
             Row(
@@ -275,7 +279,7 @@ fun ConversationBottomBar(
                 MessageTextField(
                     textFieldState = viewModel.textFieldState,
                     message = bottomBarState.message,
-                    cornerRadius = cornerRadius,
+                    cornerRadius = 28.dp,
                     showCharCount = showCharCount,
                     modifier = Modifier.weight(1f)
                 )
@@ -320,7 +324,7 @@ private fun ScrollToBottomCookie(
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
-    val isScrolledUp by remember { derivedStateOf { listState.firstVisibleItemIndex > 4 } }
+    val isScrolledUp by remember { computedStateOf { listState.firstVisibleItemIndex > 4 } }
 
     AnimatedVisibility(
         visible = isScrolledUp,
@@ -472,7 +476,8 @@ private fun ColumnScope.AttachmentsBox(
             ) {
                 itemsIndexed(
                     items = attachments,
-                    key = { _, attachment -> attachment }
+                    key = { _, attachment -> attachment },
+                    contentType = { _, _ -> "attachment" }
                 ) { index, attachment ->
                     ReadyToSendAttachment(
                         modifier = Modifier.animateItem(

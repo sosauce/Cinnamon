@@ -3,6 +3,7 @@ package com.sosauce.cinnamon.features.messaging.presentation.conversation.compon
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -25,7 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +45,7 @@ import com.sosauce.cinnamon.core.utils.thenIf
 import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
 import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.domain.Participant
+import com.sosauce.cinnamon.features.messaging.domain.listKey
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 
@@ -59,6 +63,7 @@ fun MessageLayout(
     sender: Participant? = null,
     onSenderClick: () -> Unit = {},
     statusContent: @Composable (ColumnScope.() -> Unit)? = null,
+    animateIn: Boolean = false,
     bubbleContent: @Composable () -> Unit
 ) {
 
@@ -75,6 +80,12 @@ fun MessageLayout(
         targetValue = if (isPressed || isSelected) 0.95f else 1f,
         animationSpec = bouncySpec()
     )
+    val popProgress = remember(message.listKey) {
+        Animatable(if (animateIn) 0f else 1f)
+    }
+    LaunchedEffect(animateIn) {
+        if (animateIn) popProgress.animateTo(1f, bouncySpec())
+    }
     val selectionColor by animateColorAsState(
         if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent
     )
@@ -138,8 +149,10 @@ fun MessageLayout(
                 modifier = Modifier
                     .widthIn(max = config.screenWidthDp.dp * 0.8f)
                     .graphicsLayer {
-                        scaleX = bubbleScale
-                        scaleY = bubbleScale
+                        val scale = bubbleScale * (0.8f + 0.2f * popProgress.value)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = popProgress.value
                     }
             ) {
                 bubbleContent()
