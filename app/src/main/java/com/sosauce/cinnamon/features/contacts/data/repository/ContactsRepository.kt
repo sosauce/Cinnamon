@@ -137,7 +137,7 @@ class ContactsRepository(
     }
 
     private fun findBlockedContact(value: String): BlockedContact? {
-        val (lookupUri, projection) = if ('@' in value) {
+        val [lookupUri, projection] = if ('@' in value) {
             Email.CONTENT_LOOKUP_URI to arrayOf(
                 Email.CONTACT_ID,
                 Email.DISPLAY_NAME_PRIMARY,
@@ -233,7 +233,7 @@ class ContactsRepository(
             }
 
             if (existingNote != null) {
-                val (dataId, note) = existingNote
+                val [dataId, note] = existingNote
                 return@withContext resolver.update(
                     ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId),
                     contentValuesOf(
