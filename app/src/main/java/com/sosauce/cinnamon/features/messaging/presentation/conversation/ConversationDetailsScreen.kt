@@ -87,6 +87,7 @@ import com.sosauce.cinnamon.core.datastore.rememberEnablePinchToZoom
 import com.sosauce.cinnamon.core.telephony.message.ActiveThreadId
 import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.core.ui.components.CuteHero
+import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.utils.isEmoji
 import com.sosauce.cinnamon.features.messaging.data.local.conversationSettings.ConversationSettingActions
@@ -421,6 +422,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                             }
                         }
 
+                        pagingLoadStates(messages)
                     }
                 }
             }

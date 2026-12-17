@@ -39,6 +39,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,7 @@ import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeLeft
 import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeRight
 import com.sosauce.cinnamon.core.ui.components.ConversationsSelectedBar
+import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.LocalScreen
@@ -91,7 +93,7 @@ fun SharedTransitionScope.ConversationsScreen(
     val swipeRight by rememberConversationSwipeRight()
     val swipeLeft by rememberConversationSwipeLeft()
     var isRefreshing by remember { mutableStateOf(false) }
-    val refreshState = conversations.loadState.refresh
+    val refreshState by remember(conversations) { derivedStateOf { conversations.loadState.refresh } }
     val pullToRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(isDefaultSmsApp) {
@@ -273,6 +275,8 @@ fun LazyListScope.threadsList(
         emptyState = emptyState,
         onHandleConversationsAction = onHandleConversationsAction
     )
+
+    pagingLoadStates(conversations)
 }
 
 fun LazyListScope.threadsList(

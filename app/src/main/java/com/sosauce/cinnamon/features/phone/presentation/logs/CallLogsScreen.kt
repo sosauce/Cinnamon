@@ -26,6 +26,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import com.sosauce.cinnamon.core.ui.components.SelectedBarAction
 import com.sosauce.cinnamon.core.ui.components.SelectedBarActions
 import com.sosauce.cinnamon.core.ui.components.SelectedBarSurface
 import com.sosauce.cinnamon.core.ui.components.menus.SortingDropdownMenu
+import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.PermissionUtils
@@ -75,7 +77,7 @@ fun SharedTransitionScope.CallLogsScreen(
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
     val pullToRefreshState = rememberPullToRefreshState()
     var isRefreshing by remember { mutableStateOf(false) }
-    val refreshState = callLogs.loadState.refresh
+    val refreshState by remember(callLogs) { derivedStateOf { callLogs.loadState.refresh } }
 
     LaunchedEffect(isDefaultDialer) {
         onHandleCallLogsActions(CallLogsAction.DefaultDialerChanged(isDefaultDialer))
@@ -289,6 +291,8 @@ fun SharedTransitionScope.CallLogsScreen(
                             }
                         }
                     }
+
+                    pagingLoadStates(callLogs)
                 }
             }
         }
