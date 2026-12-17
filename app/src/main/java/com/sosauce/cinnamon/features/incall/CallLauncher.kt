@@ -22,7 +22,8 @@ class CallLauncher(
     private val telecomManager: TelecomManager,
     private val userPreferences: UserPreferences,
     private val phoneNumberNormalizer: PhoneNumberNormalizer,
-    private val simsRepository: SimsRepository
+    private val simsRepository: SimsRepository,
+
 ) {
 
     /**

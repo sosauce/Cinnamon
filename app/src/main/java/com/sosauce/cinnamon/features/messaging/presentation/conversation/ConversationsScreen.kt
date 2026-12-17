@@ -20,24 +20,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,12 +90,22 @@ fun SharedTransitionScope.ConversationsScreen(
     val isDefaultSmsApp by PermissionUtils.observeHasDefaultApp(PermissionUtils.SMS)
     val swipeRight by rememberConversationSwipeRight()
     val swipeLeft by rememberConversationSwipeLeft()
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshState = conversations.loadState.refresh
+    val pullToRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(isDefaultSmsApp) {
         onDefaultSmsAppChanged(isDefaultSmsApp)
     }
 
+    LaunchedEffect(refreshState) {
+        if (isRefreshing && refreshState !is LoadState.Loading) {
+            isRefreshing = false
+        }
+    }
+
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
         bottomBar = {
             MainSearchbar(
                 textFieldState = textFieldState,
@@ -162,50 +178,68 @@ fun SharedTransitionScope.ConversationsScreen(
         LoadingBox(
             isLoading = state.isLoading
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize(),
-                contentPadding = paddingValues,
-                state = listState
-            ) {
-                if (state.hasArchivedThreads) {
-                    item(LazyListKeys.ARCHIVED) {
-                        FilledTonalButton(
-                            onClick = { onNavigate(Screen.ArchivedThreads) },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier
-                                .animateItem()
-                                .selfAlignHorizontally()
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.archive),
-                                contentDescription = null
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(stringResource(R.string.archived))
-                        }
-                        Spacer(Modifier.height(10.dp))
-                    }
+            PullToRefreshBox(
+                modifier = Modifier.fillMaxSize(),
+                isRefreshing = isRefreshing,
+                state = pullToRefreshState,
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullToRefreshState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                },
+                onRefresh = {
+                    isRefreshing = true
+                    conversations.refresh()
                 }
-
-                threadsList(
-                    pinnedConversations = state.pinnedConversations,
-                    conversations = conversations,
-                    searchQuery = state.searchQuery,
-                    sweetSelectState = sweetSelectState,
-                    swipeRight = swipeRight,
-                    swipeLeft = swipeLeft,
-                    onNavigate = onNavigate,
-                    sharedTransitionScope = this@ConversationsScreen,
-                    onHandleConversationsAction = onHandleConversationsAction,
-                    emptyState = {
-                        NoXFound(
-                            headlineText = R.string.no_convo_found,
-                            bodyText = R.string.no_convo_found_desc,
-                            icon = R.drawable.message_rounded
-                        )
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    contentPadding = paddingValues,
+                    state = listState
+                ) {
+                    if (state.hasArchivedThreads) {
+                        item(LazyListKeys.ARCHIVED) {
+                            FilledTonalButton(
+                                onClick = { onNavigate(Screen.ArchivedThreads) },
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier
+                                    .animateItem()
+                                    .selfAlignHorizontally()
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.archive),
+                                    contentDescription = null
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(stringResource(R.string.archived))
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
                     }
-                )
+
+                    threadsList(
+                        pinnedConversations = state.pinnedConversations,
+                        conversations = conversations,
+                        searchQuery = state.searchQuery,
+                        sweetSelectState = sweetSelectState,
+                        swipeRight = swipeRight,
+                        swipeLeft = swipeLeft,
+                        onNavigate = onNavigate,
+                        sharedTransitionScope = this@ConversationsScreen,
+                        onHandleConversationsAction = onHandleConversationsAction,
+                        emptyState = {
+                            NoXFound(
+                                modifier = Modifier.animateItem(),
+                                headlineText = R.string.no_convo_found,
+                                bodyText = R.string.no_convo_found_desc,
+                                icon = R.drawable.message_rounded
+                            )
+                        }
+                    )
+                }
             }
         }
     }
@@ -220,7 +254,7 @@ fun LazyListScope.threadsList(
     swipeLeft: String,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
-    emptyState: @Composable () -> Unit,
+    emptyState: @Composable LazyItemScope.() -> Unit,
     onHandleConversationsAction: (ConversationsAction) -> Unit
 ) {
     threadsList(
@@ -249,7 +283,7 @@ fun LazyListScope.threadsList(
     swipeLeft: String,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
-    emptyState: @Composable () -> Unit,
+    emptyState: @Composable LazyItemScope.() -> Unit,
     onHandleConversationsAction: (ConversationsAction) -> Unit
 ) {
     threadsList(
@@ -280,7 +314,7 @@ private fun LazyListScope.threadsList(
     swipeLeft: String,
     onNavigate: (Screen) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
-    emptyState: @Composable () -> Unit,
+    emptyState: @Composable LazyItemScope.() -> Unit,
     onHandleConversationsAction: (ConversationsAction) -> Unit
 ) {
     item(LazyListKeys.PINNED_CONVERSATIONS) {

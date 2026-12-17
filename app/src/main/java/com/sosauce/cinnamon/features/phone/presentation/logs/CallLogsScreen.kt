@@ -6,6 +6,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -20,10 +21,16 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,9 +73,18 @@ fun SharedTransitionScope.CallLogsScreen(
     val swipeRight by rememberCallLogSwipeRight()
     val swipeLeft by rememberCallLogSwipeLeft()
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
+    val pullToRefreshState = rememberPullToRefreshState()
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshState = callLogs.loadState.refresh
 
     LaunchedEffect(isDefaultDialer) {
         onHandleCallLogsActions(CallLogsAction.DefaultDialerChanged(isDefaultDialer))
+    }
+
+    LaunchedEffect(refreshState) {
+        if (isRefreshing && refreshState !is LoadState.Loading) {
+            isRefreshing = false
+        }
     }
 
     Scaffold(
@@ -119,7 +135,6 @@ fun SharedTransitionScope.CallLogsScreen(
                         }
                     }
                 },
-                // dialing has its own tab, see Screen.Dialer
                 fab = {},
                 selectedBar = {
                     // loaded logs only
@@ -167,94 +182,111 @@ fun SharedTransitionScope.CallLogsScreen(
         LoadingBox(
             isLoading = state.isLoading
         ) {
-            LazyColumn(
-                contentPadding = paddingValues
-            ) {
-                item(LazyListKeys.VOICEMAIL) {
-
-                    FilledTonalButton(
-                        onClick = { onNavigate(Screen.Voicemail) },
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier
-                            .animateItem()
-                            .selfAlignHorizontally()
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.voicemail),
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(stringResource(R.string.voicemail))
-                    }
-                    Spacer(Modifier.height(10.dp))
+            PullToRefreshBox(
+                modifier = Modifier.fillMaxSize(),
+                isRefreshing = isRefreshing,
+                state = pullToRefreshState,
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullToRefreshState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                },
+                onRefresh = {
+                    isRefreshing = true
+                    callLogs.refresh()
                 }
+            ) {
+                LazyColumn(
+                    contentPadding = paddingValues
+                ) {
+                    item(LazyListKeys.VOICEMAIL) {
 
-                if (callLogs.itemCount == 0 && callLogs.loadState.refresh is LoadState.NotLoading && !state.isLoading) {
-                    item(LazyListKeys.EMPTY_STATE) {
-                        if (state.isSearching) {
-                            NoResult()
-                        } else {
-                            NoXFound(
-                                headlineText = R.string.no_calls_found,
-                                bodyText = R.string.no_calls_found_desc,
-                                icon = R.drawable.call_log
+                        FilledTonalButton(
+                            onClick = { onNavigate(Screen.Voicemail) },
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier
+                                .animateItem()
+                                .selfAlignHorizontally()
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.voicemail),
+                                contentDescription = null
                             )
+                            Spacer(Modifier.width(5.dp))
+                            Text(stringResource(R.string.voicemail))
                         }
+                        Spacer(Modifier.height(10.dp))
                     }
-                } else {
-                    items(
-                        count = callLogs.itemCount,
-                        key = callLogs.itemKey { it.key },
-                        contentType = callLogs.itemContentType { it::class }
-                    ) { index ->
-                        when (val item = callLogs[index]) {
-                            is CallLogsListItem.Header -> {
-                                Text(
-                                    text = item.date,
-                                    style = MaterialTheme.typography.bodyLargeEmphasized.copy(
-                                        color = MaterialTheme.colorScheme.primary
-                                    ),
-                                    modifier = Modifier
-                                        .animateItem()
-                                        .padding(horizontal = 20.dp, vertical = 10.dp)
+
+                    if (callLogs.itemCount == 0 && callLogs.loadState.refresh is LoadState.NotLoading && !state.isLoading) {
+                        item(LazyListKeys.EMPTY_STATE) {
+                            if (state.isSearching) {
+                                NoResult()
+                            } else {
+                                NoXFound(
+                                    headlineText = R.string.no_calls_found,
+                                    bodyText = R.string.no_calls_found_desc,
+                                    icon = R.drawable.call_log
                                 )
                             }
+                        }
+                    } else {
+                        items(
+                            count = callLogs.itemCount,
+                            key = callLogs.itemKey { it.key },
+                            contentType = callLogs.itemContentType { it::class }
+                        ) { index ->
+                            when (val item = callLogs[index]) {
+                                is CallLogsListItem.Header -> {
+                                    Text(
+                                        text = item.date,
+                                        style = MaterialTheme.typography.bodyLargeEmphasized.copy(
+                                            color = MaterialTheme.colorScheme.primary
+                                        ),
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                                    )
+                                }
 
-                            is CallLogsListItem.Log -> {
-                                val callLog = item.log
-                                val isSelected by sweetSelectState.isSelectedAsState(callLog)
+                                is CallLogsListItem.Log -> {
+                                    val callLog = item.log
+                                    val isSelected by sweetSelectState.isSelectedAsState(callLog)
 
-                                CallLogItem(
-                                    modifier = Modifier.animateItem(),
-                                    callLog = callLog,
-                                    isSelected = isSelected,
-                                    isInSelectionMode = sweetSelectState.isInSelectionMode,
-                                    numberOfAppearance = item.count,
-                                    onCallLogsAction = onHandleCallLogsActions,
-                                    onNavigate = onNavigate,
-                                    onDeleteCallLog = {
-                                        onHandleCallLogsActions(
-                                            CallLogsAction.DeleteLogs(
-                                                listOf(callLog.id)
+                                    CallLogItem(
+                                        modifier = Modifier.animateItem(),
+                                        callLog = callLog,
+                                        isSelected = isSelected,
+                                        isInSelectionMode = sweetSelectState.isInSelectionMode,
+                                        numberOfAppearance = item.count,
+                                        onCallLogsAction = onHandleCallLogsActions,
+                                        onNavigate = onNavigate,
+                                        onDeleteCallLog = {
+                                            onHandleCallLogsActions(
+                                                CallLogsAction.DeleteLogs(
+                                                    listOf(callLog.id)
+                                                )
                                             )
-                                        )
-                                    },
-                                    onClick = {
-                                        if (sweetSelectState.isInSelectionMode) {
-                                            sweetSelectState.toggle(callLog)
-                                        } else {
-                                            if (callLog.presentation == CallPresentation.ALLOWED) {
-                                                onHandleCallLogsActions(CallLogsAction.CallNumber(callLog.number))
+                                        },
+                                        onClick = {
+                                            if (sweetSelectState.isInSelectionMode) {
+                                                sweetSelectState.toggle(callLog)
+                                            } else {
+                                                if (callLog.presentation == CallPresentation.ALLOWED) {
+                                                    onHandleCallLogsActions(CallLogsAction.CallNumber(callLog.number))
+                                                }
                                             }
-                                        }
-                                    },
-                                    onLongClick = { sweetSelectState.toggle(callLog) },
-                                    swipeRight = swipeRight,
-                                    swipeLeft = swipeLeft
-                                )
-                            }
+                                        },
+                                        onLongClick = { sweetSelectState.toggle(callLog) },
+                                        swipeRight = swipeRight,
+                                        swipeLeft = swipeLeft
+                                    )
+                                }
 
-                            null -> Unit // placeholders are disabled
+                                null -> Unit // placeholders are disabled
+                            }
                         }
                     }
                 }
