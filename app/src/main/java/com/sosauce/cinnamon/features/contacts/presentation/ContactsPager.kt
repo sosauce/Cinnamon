@@ -96,13 +96,12 @@ class ContactsPager(
                 pagingSourceFactory = factory
             ).flow.map { pagingData ->
                 pagingData
-                    .map { ContactsListItem.Contact(it.toDomain()) }
+                    .map { ContactsListItem.Contact(it.toDomain(), it.groupTitle) }
                     .insertSeparators<ContactsListItem.Contact, ContactsListItem> { before, after ->
-                        val next = after?.contact ?: return@insertSeparators null
-                        val letter = next.headerLetter
+                        val next = after ?: return@insertSeparators null
 
-                        if (before?.contact?.headerLetter != letter) {
-                            ContactsListItem.Header(letter, next.id)
+                        if (before?.letter != next.letter) {
+                            ContactsListItem.Header(next.letter, next.contact.id)
                         } else null
                     }
             }
