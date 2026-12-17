@@ -5,6 +5,7 @@ package com.sosauce.cinnamon.features.contacts.data.repository
 import android.content.ContentProviderOperation
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
 import android.provider.BlockedNumberContract
 import android.provider.BlockedNumberContract.BlockedNumbers
@@ -310,14 +311,35 @@ class ContactsRepository(
         val rows = mutableListOf<CuteContactEntity>()
         var totalCount = 0
 
-        context.contentResolver.query(
+        val direction = if (ascending) "ASC" else "DESC"
+        // The provider throws unless the index parameter comes with its own sort key.
+        val cursor = try {
+            context.contentResolver.query(
+                ContactsContract.Contacts.CONTENT_URI.buildUpon()
+                    .appendQueryParameter(
+                        ContactsContract.Contacts.EXTRA_ADDRESS_BOOK_INDEX,
+                        "true"
+                    )
+                    .build(),
+                CONTACT_PROJECTION,
+                extraSelection,
+                null,
+                "${ContactsContract.Contacts.SORT_KEY_PRIMARY} $direction"
+            )
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        } ?: context.contentResolver.query(
             ContactsContract.Contacts.CONTENT_URI,
             CONTACT_PROJECTION,
             extraSelection,
             null,
-            "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ${if (ascending) "ASC" else "DESC"}"
-        )?.use { cursor ->
+            "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED $direction"
+        )
+
+        cursor?.use { cursor ->
             totalCount = cursor.count
+            val index = AddressBookIndex.parse(cursor)
 
             val idCol = cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID)
             val nameCol =
@@ -338,7 +360,8 @@ class ContactsRepository(
                             thumbnail = cursor.getString(photoCol),
                             photo = cursor.getString(hqPhotoCol),
                             accountName = deviceAccountName,
-                            phoneNumbers = emptyList()
+                            phoneNumbers = emptyList(),
+                            groupTitle = index?.titleAt(cursor.position)
                         )
                     )
                 } while (rows.size < limit && cursor.moveToNext())
@@ -1561,5 +1584,34 @@ class ContactsRepository(
             ContactsContract.Contacts.PHOTO_URI,
             ContactsContract.Contacts.STARRED
         )
+    }
+}
+
+private class AddressBookIndex(
+    private val titles: Array<String>,
+    private val counts: IntArray
+) {
+    fun titleAt(position: Int): String? {
+        if (position < 0) return null
+        var end = 0
+        for (i in counts.indices) {
+            end += counts[i]
+            if (position < end) return titles[i]
+        }
+        return null
+    }
+
+    companion object {
+        fun parse(cursor: Cursor): AddressBookIndex? {
+            val extras = cursor.extras ?: return null
+            val titles = extras.getStringArray(
+                ContactsContract.Contacts.EXTRA_ADDRESS_BOOK_INDEX_TITLES
+            ) ?: return null
+            val counts = extras.getIntArray(
+                ContactsContract.Contacts.EXTRA_ADDRESS_BOOK_INDEX_COUNTS
+            ) ?: return null
+            if (titles.size != counts.size || counts.sum() != cursor.count) return null
+            return AddressBookIndex(titles, counts)
+        }
     }
 }

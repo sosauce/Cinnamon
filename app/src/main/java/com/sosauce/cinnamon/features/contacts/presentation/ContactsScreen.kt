@@ -375,7 +375,7 @@ fun LazyListScope.contactsList(
         when (val item = contacts[index]) {
             is ContactsListItem.Header -> {
                 Text(
-                    text = item.letter.toString(),
+                    text = item.letter,
                     style = MaterialTheme.typography.bodyLargeEmphasized.copy(
                         color = MaterialTheme.colorScheme.primary
                     ),

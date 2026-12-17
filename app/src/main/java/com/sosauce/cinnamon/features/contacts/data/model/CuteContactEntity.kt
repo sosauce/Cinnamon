@@ -9,5 +9,6 @@ data class CuteContactEntity(
     val photo: String?,
     val isFavorite: Boolean,
     val accountName: String,
-    val phoneNumbers: List<ContactPhone>
+    val phoneNumbers: List<ContactPhone>,
+    val groupTitle: String? = null
 )

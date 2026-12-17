@@ -9,7 +9,7 @@ sealed interface ContactsListItem {
     val key: String
 
     data class Header(
-        val letter: Char,
+        val letter: String,
         /**
          * Id of the first contact under this header, keeps keys unique if a letter shows up twice
          */
@@ -18,7 +18,11 @@ sealed interface ContactsListItem {
         override val key = "header_${letter}_$firstContactId"
     }
 
-    data class Contact(val contact: CuteContact) : ContactsListItem {
+    data class Contact(
+        val contact: CuteContact,
+        val groupTitle: String?
+    ) : ContactsListItem {
+        val letter: String = groupTitle ?: contact.headerLetter.toString()
         override val key = "contact_${contact.id}"
     }
 }
