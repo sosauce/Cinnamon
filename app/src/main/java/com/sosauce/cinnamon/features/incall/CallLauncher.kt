@@ -33,10 +33,11 @@ class CallLauncher(
     @SuppressLint("MissingPermission")
     suspend fun launchCall(
         number: String,
-        forcedHandle: PhoneAccountHandle? = null
+        forcedHandle: PhoneAccountHandle? = null,
+        allowInCall: Boolean = false
     ): LaunchCallResult {
         return try {
-            if (telecomManager.isInCall) return LaunchCallResult.Failed
+            if (!allowInCall && telecomManager.isInCall) return LaunchCallResult.Failed
 
             val phoneAccountHandle = when (val resolution = resolvePhoneAccountHandle(forcedHandle)) {
                 is HandleResolution.Use -> resolution.handle

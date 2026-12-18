@@ -153,7 +153,7 @@ class CallActivity : ComponentActivity() {
                         onPickSim = { callViewModel.handleCallAction(CallAction.PickSim(it)) },
                         onDismissRequest = {
                             callViewModel.handleCallAction(CallAction.DismissSimPicker)
-                            finishAndRemoveTask()
+                            if (callUiState.callState == CallUiState.ENDED) finishAndRemoveTask()
                         }
                     )
                 }

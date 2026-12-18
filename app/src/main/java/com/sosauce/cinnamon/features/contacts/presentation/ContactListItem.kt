@@ -21,7 +21,7 @@ import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.nekobites.components.AnimatedSelectedIcon
 
 @Composable
-fun SharedTransitionScope.ContactListItem(
+fun ContactListItem(
     modifier: Modifier = Modifier,
     contact: CuteContact,
     isSelected: Boolean,

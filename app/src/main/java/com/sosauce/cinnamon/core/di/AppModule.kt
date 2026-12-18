@@ -54,6 +54,7 @@ import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDatabase
 import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDetailsDao
 import com.sosauce.cinnamon.features.phone.data.repository.CallLogsRepository
 import com.sosauce.cinnamon.features.phone.data.repository.VoicemailsRepository
+import com.sosauce.cinnamon.features.incall.presentation.AddCallViewModel
 import com.sosauce.cinnamon.features.incall.presentation.CallingViewModel
 import com.sosauce.cinnamon.features.phone.presentation.dialer.DialerViewModel
 import com.sosauce.cinnamon.features.phone.presentation.logs.CallLogsViewModel
@@ -169,6 +170,7 @@ val appModule = module {
     viewModelOf(::VoicemailViewModel)
     viewModelOf(::DialerViewModel)
     viewModelOf(::CallingViewModel)
+    viewModelOf(::AddCallViewModel)
     viewModelOf(::BottomBarViewModel)
     viewModelOf(::BackupViewModel)
     viewModelOf(::ContactLabelsViewModel)
