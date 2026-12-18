@@ -20,6 +20,7 @@ import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.DefaultTabOption
 import com.sosauce.cinnamon.core.utils.MmsSize
 import com.sosauce.cinnamon.core.utils.SwipeAction
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -44,6 +45,7 @@ data object PreferencesKeys {
     val ENABLE_DELIVERY_REPORTS = booleanPreferencesKey("ENABLE_DELIVERY_REPORTS")
     val DEFAULT_TAB = intPreferencesKey("DEFAULT_TAB")
 
+    val CALL_CONFIRMATION_MODE = stringPreferencesKey("call_confirmation_mode")
     val GROUP_SUBSEQUENT_CALLS = booleanPreferencesKey("GROUP_SUBSEQUENT_CALLS")
     val SORT_CONVERSATIONS_ASCENDING = booleanPreferencesKey("SORT_CONVERSATIONS_ASCENDING")
     val SORT_CONTACTS_ASCENDING = booleanPreferencesKey("SORT_CONTACTS_ASCENDING")
@@ -124,6 +126,10 @@ fun rememberEnableDeliveryReports() =
 @Composable
 fun rememberSendLongAsMms() = rememberPreference(PreferencesKeys.SEND_LONG_AS_MMS, false)
 
+
+@Composable
+fun rememberCallConfirmationMode() =
+    rememberPreference(PreferencesKeys.CALL_CONFIRMATION_MODE, CallConfirmationMode.OFF.key)
 
 @Composable
 fun rememberGroupSubsequentCalls() =

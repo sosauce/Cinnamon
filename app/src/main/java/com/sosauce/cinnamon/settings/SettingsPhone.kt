@@ -16,6 +16,7 @@ import com.sosauce.cinnamon.core.datastore.rememberGroupSubsequentCalls
 import com.sosauce.cinnamon.core.datastore.rememberProximitySensorInCall
 import com.sosauce.cinnamon.core.utils.SwipeAction
 import com.sosauce.cinnamon.settings.components.AskEveryTimeSelector
+import com.sosauce.cinnamon.settings.components.CallConfirmationSetting
 import com.sosauce.cinnamon.settings.components.PhoneAccountHandleSelector
 import com.sosauce.cinnamon.settings.components.NoSwipeAction
 import com.sosauce.cinnamon.settings.components.SpeedDialDialog
@@ -92,6 +93,7 @@ fun SettingsPhone() {
     }
 
     SettingsGroup(title = stringResource(R.string.phone)) {
+        CallConfirmationSetting()
         SettingsClickable(
             title = stringResource(R.string.speed_dial),
             description = stringResource(R.string.speed_dial_desc),

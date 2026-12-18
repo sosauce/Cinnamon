@@ -21,6 +21,7 @@ import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsAction
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.DeleteContactDialog
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.NumberPickerDialog
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,11 +43,8 @@ fun ContactSwipeBox(
     val isBlocked = contact.phoneNumbers.isNotEmpty() && contact.phoneNumbers.all { it.isBlocked }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showBlockDialog by remember { mutableStateOf(false) }
-    var onNumberPicked by remember { mutableStateOf<((String) -> Unit)?>(null) }
+    var pickerAction by remember { mutableStateOf<NumberPickerAction?>(null) }
 
-    val callNumber: (String) -> Unit = { number ->
-        onHandleContactsAction(ContactsAction.CallNumber(number))
-    }
     val messageNumber: (String) -> Unit = { number ->
         scope.launch {
             val threadId = withContext(Dispatchers.IO) { number.getThreadIdOrCreate(context) }
@@ -54,9 +52,16 @@ fun ContactSwipeBox(
         }
     }
 
-    fun withNumber(action: (String) -> Unit) {
-        val onlyNumber = numbers.singleOrNull()
-        if (onlyNumber != null) action(onlyNumber) else onNumberPicked = action
+    fun withNumber(action: NumberPickerAction, pickedNumber: String? = null) {
+        val number = pickedNumber ?: numbers.singleOrNull()
+        when {
+            number == null -> pickerAction = action
+            action == NumberPickerAction.MESSAGE -> messageNumber(number)
+            else -> {
+                val trigger = if (pickedNumber == null) CallTrigger.EXPLICIT else CallTrigger.NUMBER_PICKER
+                onHandleContactsAction(ContactsAction.CallNumber(number, trigger))
+            }
+        }
     }
 
     if (showDeleteDialog) {
@@ -86,12 +91,13 @@ fun ContactSwipeBox(
         )
     }
 
-    onNumberPicked?.let { action ->
+    pickerAction?.let { action ->
         NumberPickerDialog(
-            onDismissRequest = { onNumberPicked = null },
+            callRecipient = contact.displayName.takeIf { action == NumberPickerAction.CALL },
+            onDismissRequest = { pickerAction = null },
             onPickNumber = { number ->
-                onNumberPicked = null
-                action(number)
+                pickerAction = null
+                withNumber(action, number)
             },
             phoneNumbers = numbers
         )
@@ -117,12 +123,12 @@ fun ContactSwipeBox(
         SwipeAction.CALL -> if (numbers.isEmpty()) null else CuteSwipeAction(
             icon = R.drawable.phone_filled,
             label = R.string.call
-        ) { withNumber(callNumber) }
+        ) { withNumber(NumberPickerAction.CALL) }
 
         SwipeAction.MESSAGE -> if (numbers.isEmpty()) null else CuteSwipeAction(
             icon = R.drawable.messages_filled,
             label = R.string.send_msg
-        ) { withNumber(messageNumber) }
+        ) { withNumber(NumberPickerAction.MESSAGE) }
 
         SwipeAction.BLOCK -> if (numbers.isEmpty()) null else CuteSwipeAction(
             icon = R.drawable.block,
@@ -138,7 +144,7 @@ fun ContactSwipeBox(
         rightAction = swipeAction(swipeRight),
         leftAction = swipeAction(swipeLeft),
         enabled = enabled,
-        isHeld = { showDeleteDialog || showBlockDialog || onNumberPicked != null },
+        isHeld = { showDeleteDialog || showBlockDialog || pickerAction != null },
         content = content
     )
 }

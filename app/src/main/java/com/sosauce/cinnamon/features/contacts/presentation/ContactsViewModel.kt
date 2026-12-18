@@ -17,6 +17,8 @@ import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.cinnamon.features.contacts.domain.CuteRawContact
 import com.sosauce.cinnamon.features.incall.CallLauncher
 import com.sosauce.cinnamon.features.incall.LaunchCallResult
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +51,7 @@ class ContactsViewModel(
     private val _events = Channel<ContactsEvent>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
@@ -202,7 +205,11 @@ class ContactsViewModel(
 
             is ContactsAction.CallNumber -> {
                 viewModelScope.launch {
-                    when (val result = callLauncher.launchCall(action.number)) {
+                    when (val result = callLauncher.launchCall(
+                        action.number,
+                        confirmation = callConfirmation,
+                        trigger = action.trigger
+                    )) {
                         LaunchCallResult.NotAllowed -> _events.send(ContactsEvent.RequestDefaultDialer)
                         is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
                             SimPickerState(action.number, result.choices)
@@ -260,7 +267,7 @@ sealed interface ContactsAction {
     data class EditContact(val contactId: Long) : ContactsAction
     data class BlockNumbers(val numbers: List<String>) : ContactsAction
     data class UnblockNumbers(val numbers: List<String>) : ContactsAction
-    data class CallNumber(val number: String) : ContactsAction
+    data class CallNumber(val number: String, val trigger: CallTrigger = CallTrigger.EXPLICIT) : ContactsAction
     data class PickSim(val sim: SimChoice) : ContactsAction
     data object DismissSimPicker : ContactsAction
 }

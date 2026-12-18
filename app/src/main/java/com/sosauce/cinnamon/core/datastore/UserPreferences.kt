@@ -35,6 +35,7 @@ import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SORT_CONVERSATIONS_AS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SORT_LOGS_ASCENDING
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SPEED_DIALS
 import com.sosauce.cinnamon.core.utils.copyMutate
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -77,6 +78,10 @@ class UserPreferences(
 
     val sortLogsAscending = context.dataStore.data.map {
         it[SORT_LOGS_ASCENDING] ?: true
+    }
+
+    val callConfirmationMode = context.dataStore.data.map {
+        CallConfirmationMode.fromKey(it[PreferencesKeys.CALL_CONFIRMATION_MODE])
     }
 
     val groupSubsequentCalls = context.dataStore.data.map {
