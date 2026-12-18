@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -25,15 +27,21 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.get
+import androidx.navigation3.runtime.metadata
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberInitialScreenBlocking
 import com.sosauce.cinnamon.core.ui.ChatColor
 import com.sosauce.cinnamon.core.ui.components.dialogs.SimPickerDialog
+import com.sosauce.cinnamon.core.ui.components.searchbars.MainTabs
 import com.sosauce.cinnamon.core.ui.navBackTransition
 import com.sosauce.cinnamon.core.ui.navForwardTransition
 import com.sosauce.cinnamon.core.utils.LocalScreen
@@ -89,6 +97,17 @@ import com.sosauce.nekobites.helpers.ObserveAsEvents
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+private data object TabIndex : NavMetadataKey<Int>
+
+private fun tabMetadata(screen: Screen) = metadata {
+    put(TabIndex, MainTabs.indexOfFirst { it::class == screen::class })
+}
+
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.tabTransition(): ContentTransform? {
+    val from = initialState.metadata[TabIndex] ?: return null
+    val to = targetState.metadata[TabIndex] ?: return null
+    return if (to < from) navBackTransition() else navForwardTransition()
+}
 
 @Composable
 fun Nav(
@@ -125,12 +144,12 @@ fun Nav(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator()
                 ),
-                transitionSpec = { navForwardTransition() },
+                transitionSpec = { tabTransition() ?: navForwardTransition() },
                 predictivePopTransitionSpec = { navBackTransition() },
-                popTransitionSpec = { navBackTransition() },
+                popTransitionSpec = { tabTransition() ?: navBackTransition() },
                 entryProvider = entryProvider {
 
-                    entry<Screen.Contacts> {
+                    entry<Screen.Contacts>(metadata = ::tabMetadata) {
                         val viewModel = koinViewModel<ContactsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val contacts = viewModel.contacts.collectAsLazyPagingItems()
@@ -241,7 +260,7 @@ fun Nav(
                             onHandleContactDetailsAction = viewModel::handleContactDetailsAction
                         )
                     }
-                    entry<Screen.Calls> {
+                    entry<Screen.Calls>(metadata = ::tabMetadata) {
                         val viewModel = koinViewModel<CallLogsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val callLogs = viewModel.callLogs.collectAsLazyPagingItems()
@@ -283,7 +302,7 @@ fun Nav(
                         )
                     }
 
-                    entry<Screen.Conversations> {
+                    entry<Screen.Conversations>(metadata = ::tabMetadata) {
 
                         val viewModel = koinViewModel<ConversationsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -388,7 +407,7 @@ fun Nav(
                         )
                     }
 
-                    entry<Screen.Dialer> { key ->
+                    entry<Screen.Dialer>(metadata = ::tabMetadata) { key ->
                         val viewModel = koinViewModel<DialerViewModel>(
                             parameters = { parametersOf(key.prefilledNumber) }
                         )
