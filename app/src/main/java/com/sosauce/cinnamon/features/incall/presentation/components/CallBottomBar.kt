@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,9 +63,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
+import androidx.compose.ui.tooling.preview.Preview
+import com.sosauce.cinnamon.core.ui.CinnamonTheme
+import com.sosauce.cinnamon.features.incall.AudioRoute
 import com.sosauce.cinnamon.features.incall.presentation.CallAction
 import com.sosauce.cinnamon.features.incall.presentation.CallUiState
 import com.sosauce.cinnamon.features.incall.presentation.CallingState
+import com.sosauce.cinnamon.features.incall.presentation.OtherCall
 import com.sosauce.cinnamon.features.incall.presentation.DialerPaneContent
 import com.sosauce.nekobites.animations.bouncySpec
 
@@ -72,7 +77,9 @@ import com.sosauce.nekobites.animations.bouncySpec
 fun CallBottomBar(
     onCallAction: (CallAction) -> Unit,
     scratchpad: TextFieldState,
-    callUiState: CallingState
+    callUiState: CallingState,
+    addCallOpen: Boolean,
+    onAddCallOpenChange: (Boolean) -> Unit
 ) {
 
     val interactionSources = List(4) { remember { MutableInteractionSource() } }
@@ -106,22 +113,12 @@ fun CallBottomBar(
             icon = callUiState.currentAudioRoute.type.routeToIcon(true ),
             label = R.string.audio
         ),
-        // With a second call, hold becomes swap (holds this call and resumes the other one)
-        if (callUiState.otherCall != null) {
-            CallAction(
-                onClick = { onCallAction(CallAction.SwapCalls) },
-                isActive = false,
-                icon = R.drawable.swap_calls,
-                label = R.string.swap
-            )
-        } else {
-            CallAction(
-                onClick = { onCallAction(CallAction.ToggleHold) },
-                isActive = isHolding,
-                icon = R.drawable.pause_filled,
-                label = R.string.hold
-            )
-        },
+        CallAction(
+            onClick = { onCallAction(CallAction.ToggleHold) },
+            isActive = isHolding,
+            icon = R.drawable.pause_filled,
+            label = R.string.hold
+        ),
         CallAction(
             onClick = {
                 paneContent = if (paneContent != DialerPaneContent.DIALPAD) {
@@ -231,6 +228,92 @@ fun CallBottomBar(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(10.dp)
             ) {
+                AnimatedVisibility(
+                    visible = !isEnded && (callUiState.canAddCall || callUiState.canSwapCalls || callUiState.canMergeConference)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (callUiState.canAddCall) {
+                            ToggleButton(
+                                checked = addCallOpen,
+                                onCheckedChange = onAddCallOpenChange,
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                contentPadding = ButtonDefaults.ContentPadding,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.add_call),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.MediumIconSize)
+                                )
+                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(
+                                    text = stringResource(R.string.add_call),
+                                    style = MaterialTheme.typography.labelLargeEmphasized
+                                )
+                            }
+                        }
+                        if (callUiState.canSwapCalls) {
+                            Button(
+                                onClick = { onCallAction(CallAction.SwapCalls) },
+                                shapes = ButtonDefaults.shapes(),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                contentPadding = ButtonDefaults.ContentPadding,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.swap_calls),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.MediumIconSize)
+                                )
+                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(
+                                    text = stringResource(R.string.swap),
+                                    style = MaterialTheme.typography.labelLargeEmphasized
+                                )
+                            }
+                        }
+                        if (callUiState.canMergeConference) {
+                            Button(
+                                onClick = { onCallAction(CallAction.MergeCalls) },
+                                shapes = ButtonDefaults.shapes(),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                contentPadding = ButtonDefaults.ContentPadding,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.merge),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.MediumIconSize)
+                                )
+                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(
+                                    text = stringResource(R.string.merge),
+                                    style = MaterialTheme.typography.labelLargeEmphasized
+                                )
+                            }
+                        }
+                    }
+                }
                 ButtonGroup(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -368,4 +451,42 @@ private fun Scratchpad(state: TextFieldState) {
             .fillMaxWidth()
             .focusRequester(focusRequester)
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CallBottomBarPreviewMergeableCall() {
+    CinnamonTheme {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            CallBottomBar(
+                onCallAction = {},
+                scratchpad = TextFieldState(),
+                addCallOpen = false,
+                onAddCallOpenChange = {},
+                callUiState = CallingState(
+                    callState = CallUiState.ONGOING,
+                    number = "+1 555 0100",
+                    displayName = "Ava Thompson",
+                    timeSpentInCall = 127,
+                    availableAudioRoutes = listOf(
+                        AudioRoute(name = "Earpiece", type = CallAudioState.ROUTE_EARPIECE),
+                        AudioRoute(name = "Speaker", type = CallAudioState.ROUTE_SPEAKER)
+                    ),
+                    currentAudioRoute = AudioRoute(
+                        name = "Earpiece",
+                        type = CallAudioState.ROUTE_EARPIECE
+                    ),
+                    otherCall = OtherCall(
+                        number = "+1 555 0199",
+                        displayName = "Bob Smith",
+                        isHolding = true,
+                        timeSpentInCall = 45
+                    ),
+                    canAddCall = false,
+                    canSwapCalls = true,
+                    canMergeConference = true
+                )
+            )
+        }
+    }
 }

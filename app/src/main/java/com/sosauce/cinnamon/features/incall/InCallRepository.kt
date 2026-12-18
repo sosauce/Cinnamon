@@ -90,7 +90,7 @@ class InCallRepository(
     }
 
     fun onAudioChanged(audio: CallAudio) {
-        _callAudio.value = audio
+        _callAudio.update { audio }
     }
 
     /**
@@ -126,6 +126,24 @@ class InCallRepository(
         val held = calls.firstOrNull { it.id != primary?.id && it.state == CallState.HOLDING }
             ?: primary?.takeIf { it.state == CallState.HOLDING }
         held?.let { callsById[it.id]?.unhold() }
+    }
+
+    fun merge() {
+        val calls = (_inCallState.value as? InCallState.Active)?.calls ?: return
+        val active = calls.firstOrNull { it.state == CallState.ACTIVE && it.capabilities.canMerge } ?: return
+        val held = calls.firstOrNull {
+            it.id != active.id && it.state == CallState.HOLDING && it.capabilities.canMerge
+        } ?: return
+        val activeCall = callsById[active.id] ?: return
+        val heldCall = callsById[held.id] ?: return
+        activeCall.conference(heldCall)
+    }
+
+    fun splitFromConference(id: String) {
+        val calls = (_inCallState.value as? InCallState.Active)?.calls ?: return
+        val info = calls.firstOrNull { it.id == id } ?: return
+        if (info.parentCallId == null) return
+        callsById[id]?.splitFromConference()
     }
 
     /**

@@ -56,6 +56,8 @@ class CallingStateMapper(
         if (state !is InCallState.Active) return CallingState(callState = CallUiState.ENDED)
 
         val primary = state.primaryCall
+        val participants = state.conferenceParticipants(now)
+        val isInConference = participants.isNotEmpty()
         return CallingState(
             callState = primary.state.toUiState(),
             number = primary.number?.beautifyNumber().orEmpty(),
@@ -77,9 +79,34 @@ class CallingStateMapper(
                     isHolding = other.state == CallState.HOLDING,
                     timeSpentInCall = other.elapsedSeconds(now)
                 )
-            }
+            },
+            canAddCall = (primary.state == CallState.ACTIVE || primary.state == CallState.HOLDING) &&
+                    (state.calls.size < 2 || isInConference),
+            canSwapCalls = state.calls.size >= 2 && !isInConference,
+            canMergeConference = state.calls.any { it.state == CallState.ACTIVE && it.capabilities.canMerge } &&
+                    state.calls.any { it.state == CallState.HOLDING && it.capabilities.canMerge },
+            conferenceParticipants = participants
         )
     }
+
+    private fun InCallState.Active.conferenceParticipants(now: Long): List<ConferenceParticipant> {
+        val parent = calls.firstOrNull { it.childCallIds.isNotEmpty() }
+            ?: calls.firstOrNull { it.parentCallId != null }
+                ?.let { child -> calls.firstOrNull { it.id == child.parentCallId } }
+            ?: return emptyList()
+        val children = calls.filter { it.parentCallId == parent.id }
+        if (children.isEmpty()) return emptyList()
+        return (listOf(parent) + children).map { it.toConferenceParticipant(now) }
+    }
+
+    private fun CallInfo.toConferenceParticipant(now: Long) = ConferenceParticipant(
+        id = id,
+        number = number?.beautifyNumber().orEmpty(),
+        displayName = contactName ?: carrierName,
+        isHolding = state == CallState.HOLDING,
+        timeSpentInCall = elapsedSeconds(now),
+        canSplit = parentCallId != null
+    )
 
     private fun CallState.toUiState(): CallUiState = when (this) {
         CallState.RINGING -> CallUiState.RINGING

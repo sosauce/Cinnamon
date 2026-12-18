@@ -77,10 +77,10 @@ class ContactsPager(
     private var pagingSourceFactory: InvalidatingPagingSourceFactory<Int, CuteContactEntity>? = null
 
     /**
-     * Non favorite contacts, paged, with a letter header before each group.
+     * Non-favorite contacts, paged, with a letter header before each group.
      */
     val contacts: Flow<PagingData<ContactsListItem>> = query
-        .flatMapLatest { (selection, ascending) ->
+        .flatMapLatest { [selection, ascending] ->
             val factory = InvalidatingPagingSourceFactory {
                 ContactsPagingSource(
                     contactsRepository = contactsRepository,
@@ -97,7 +97,7 @@ class ContactsPager(
             ).flow.map { pagingData ->
                 pagingData
                     .map { ContactsListItem.Contact(it.toDomain(), it.groupTitle) }
-                    .insertSeparators<ContactsListItem.Contact, ContactsListItem> { before, after ->
+                    .insertSeparators { before, after ->
                         val next = after ?: return@insertSeparators null
 
                         if (before?.letter != next.letter) {

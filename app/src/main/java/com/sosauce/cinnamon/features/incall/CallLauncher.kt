@@ -42,10 +42,12 @@ class CallLauncher(
         forcedHandle: PhoneAccountHandle? = null,
         confirmation: CallConfirmation? = null,
         trigger: CallTrigger = CallTrigger.EXPLICIT
+        allowInCall: Boolean = false
     ): LaunchCallResult {
         if (confirmation != null && !confirmation.begin()) return LaunchCallResult.Failed
         return try {
             if (telecomManager.isInCall || number.isBlank()) return LaunchCallResult.Failed
+            if (!allowInCall && telecomManager.isInCall) return LaunchCallResult.Failed
 
             val phoneAccountHandle = when (val resolution = resolvePhoneAccountHandle(forcedHandle)) {
                 is HandleResolution.Use -> resolution.handle

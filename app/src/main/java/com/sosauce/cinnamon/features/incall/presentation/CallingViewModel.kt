@@ -86,6 +86,7 @@ class CallingViewModel(
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
     private var pickedSimCallJob: Job? = null
+    private var simPickerAllowInCall = false
 
     private val activeState
         get() = inCallRepository.inCallState.value as? InCallState.Active
@@ -100,13 +101,17 @@ class CallingViewModel(
             is CallAction.PickSim -> {
                 val number = _simPicker.value?.number ?: return
                 if (pickedSimCallJob?.isActive == true) return
+                val allowInCall = simPickerAllowInCall
                 pickedSimCallJob = viewModelScope.launch {
-                    launchCall(number, action.sim.handle)
+                    launchCall(number, action.sim.handle, isAddCall = allowInCall)
                     _simPicker.update { null }
                 }
             }
 
-            is CallAction.DismissSimPicker -> _simPicker.update { null }
+            is CallAction.DismissSimPicker -> {
+                simPickerAllowInCall = false
+                _simPicker.update { null }
+            }
 
             is CallAction.AnswerCall -> activeState?.ringingCall?.let { inCallRepository.answer(it.id) }
             is CallAction.DeclineCall -> activeState?.ringingCall?.let { inCallRepository.reject(it.id) }
@@ -125,6 +130,12 @@ class CallingViewModel(
             is CallAction.HoldAndAnswer -> activeState?.ringingCall?.let { inCallRepository.answer(it.id) }
             is CallAction.EndAndAnswer -> activeState?.ringingCall?.let { inCallRepository.endAndAnswer(it.id) }
             is CallAction.SwapCalls -> inCallRepository.swap()
+            is CallAction.MergeCalls -> inCallRepository.merge()
+            is CallAction.SplitFromConference -> inCallRepository.splitFromConference(action.callId)
+            is CallAction.AddCall -> {
+                if (action.number.isNotBlank()) viewModelScope.launch { launchCall(action.number.trim(), isAddCall = true) }
+            }
+            is CallAction.EndCall -> inCallRepository.disconnect(action.callId)
             is CallAction.SaveScratchpadToContact -> viewModelScope.launch {
                 val contactId = state.value.contactId
                 val saved = contactId != -1L &&
@@ -152,12 +163,21 @@ class CallingViewModel(
         }
     }
 
-    private suspend fun launchCall(number: String, handle: PhoneAccountHandle? = null) {
-        when (val result = callLauncher.launchCall(number, handle)) {
+    private suspend fun launchCall(
+        number: String,
+        handle: PhoneAccountHandle? = null,
+        isAddCall: Boolean = false
+    ) {
+        when (val result = callLauncher.launchCall(number, handle, allowInCall = isAddCall)) {
             LaunchCallResult.NotAllowed -> _events.send(CallEvents.RequestDefaultDialer)
-            is LaunchCallResult.NeedsSimSelection -> _simPicker.value = SimPickerState(number, result.choices)
+            is LaunchCallResult.NeedsSimSelection -> {
+                simPickerAllowInCall = isAddCall
+                _simPicker.value = SimPickerState(number, result.choices)
+            }
             LaunchCallResult.Started -> Unit
-            LaunchCallResult.ServiceCodeSent, LaunchCallResult.Failed -> _events.send(CallEvents.NoCallToShow)
+            LaunchCallResult.ServiceCodeSent, LaunchCallResult.Failed -> {
+                if (!isAddCall) _events.send(CallEvents.NoCallToShow)
+            }
         }
     }
 
@@ -184,8 +204,11 @@ data class CallingState(
     val activeSim: CuteSimCard = CuteSimCard(),
     val isHdAudio: Boolean = false,
     val isWifiCall: Boolean = false,
-    val otherCall: OtherCall? = null // second call (call waiting / on hold), null when there's only one call
-
+    val otherCall: OtherCall? = null, // second call (call waiting / on hold), null when there's only one call
+    val canAddCall: Boolean = false,
+    val canSwapCalls: Boolean = false,
+    val canMergeConference: Boolean = false,
+    val conferenceParticipants: List<ConferenceParticipant> = emptyList()
 )
 
 /**
@@ -197,6 +220,16 @@ data class OtherCall(
     val displayName: String? = null,
     val isHolding: Boolean = false,
     val timeSpentInCall: Long = 0
+)
+
+@Stable
+data class ConferenceParticipant(
+    val id: String,
+    val number: String = "",
+    val displayName: String? = null,
+    val isHolding: Boolean = false,
+    val timeSpentInCall: Long = 0,
+    val canSplit: Boolean = false
 )
 
 sealed interface CallAction {
@@ -213,6 +246,10 @@ sealed interface CallAction {
     data object HoldAndAnswer : CallAction
     data object EndAndAnswer : CallAction
     data object SwapCalls : CallAction
+    data object MergeCalls : CallAction
+    data class SplitFromConference(val callId: String) : CallAction
+    data class AddCall(val number: String) : CallAction
+    data class EndCall(val callId: String) : CallAction
     data object SaveScratchpadToContact : CallAction
     data class FinishPostCall(val keepNote: Boolean) : CallAction
     data object TextScratchpad : CallAction
