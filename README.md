@@ -46,6 +46,22 @@
 - Multi-sim support along side separation of choice to choose default sim for messages and calls!
 
 ---
+
+## 🔒 Privacy & Permissions
+
+Cinnamon is built so your data stays on **your** device. Period.
+
+- 🚫 **No internet permission.** Nothing leaves or enters your device, so no tracking, analytics or ads are even possible.
+- 📱 **Official Android APIs only.** Messages and calls go through the standard Android APIs, nothing sketchy.
+- 🔐 **PIN lock.** Lock the app so nobody else can snoop. (Incoming calls do not require the pin to answer)
+- 🔓 **Open source.** Read the code yourself, it's all here.
+- 🔁 **Reproducible builds.** Verify that the APK matches the source.
+
+### Permissions
+
+All permission are available in [`AndroidManifest.xml`](https://github.com/sosauce/Cinnamon/blob/main/app/src/main/AndroidManifest.xml). Questions? Hit me up! ⬇️
+
+---
 <h1>💬 Contact Me</h1>
 
 [Discord server](https://discord.gg/c6aCu4yjbu) | [Email](mailto:sosauce_dev@protonmail.com)
