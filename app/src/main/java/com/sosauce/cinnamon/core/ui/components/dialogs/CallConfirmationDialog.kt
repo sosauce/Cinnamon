@@ -93,7 +93,7 @@ fun CallConfirmationDialog(confirmation: CallConfirmation) {
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = {
                     if (!lock.isLocked.value && lifecycle.currentState == Lifecycle.State.RESUMED) prompt.confirm()
                 },

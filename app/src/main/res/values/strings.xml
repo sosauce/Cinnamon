@@ -460,7 +460,7 @@
     <string name="show_call_options">Show confirmation options</string>
     <string name="hide_call_options">Hide confirmation options</string>
     <string name="call_confirmation_off">Off</string>
-    <string name="call_confirmation_implicit">Implicit actions only</string>
+    <string name="call_confirmation_implicit">Implicit actions</string>
     <string name="call_confirmation_implicit_desc">Actions that might unexpectedly start a call, like tapping a name in your call history</string>
     <string name="call_confirmation_every">Every call</string>
     <string name="call_confirmation_every_desc">Any way you start a call</string>

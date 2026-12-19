@@ -41,7 +41,7 @@ class CallLauncher(
         number: String,
         forcedHandle: PhoneAccountHandle? = null,
         confirmation: CallConfirmation? = null,
-        trigger: CallTrigger = CallTrigger.EXPLICIT
+        trigger: CallTrigger = CallTrigger.EXPLICIT,
         allowInCall: Boolean = false
     ): LaunchCallResult {
         if (confirmation != null && !confirmation.begin()) return LaunchCallResult.Failed
