@@ -73,7 +73,7 @@ class MessageNotificationManager(
         threadIdAsNotif?.let { notification ->
             val activeStyle = NotificationCompat.MessagingStyle
                 .extractMessagingStyleFromNotification(notification.notification)
-                ?.addMessage(messageStyle)
+                ?.let { latestMessageOnly(it, messageStyle) }
             notificationManager.notify(
                 threadId.toInt(),
                 messageNotificationBuilder(threadId, activeStyle)
@@ -194,7 +194,7 @@ class MessageNotificationManager(
             ?.let { notification ->
             val activeStyle =
                 NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification.notification)
-                    ?.addMessage(receivedMessage)
+                    ?.let { latestMessageOnly(it, receivedMessage) }
 
             notificationManager.notify(
                 threadId.toInt(),
@@ -211,6 +211,25 @@ class MessageNotificationManager(
                 .setAutoCancel(true)
                 .build()
         )
+    }
+
+    /**
+     * Style with [message] as its only message, the ones already in [active] becoming historic
+     * ones. The system shows historic messages as context when you reply from the notification.
+     *
+     * A heads-up notification shows every message of the style that fits. With several messages
+     * in it, the heads-up one starts with the previous message, while the notification in the
+     * shade shows the latest one alone.
+     */
+    private fun latestMessageOnly(
+        active: NotificationCompat.MessagingStyle,
+        message: NotificationCompat.MessagingStyle.Message
+    ): NotificationCompat.MessagingStyle {
+        val style = NotificationCompat.MessagingStyle(active.user)
+        active.historicMessages.forEach { style.addHistoricMessage(it) }
+        active.messages.forEach { style.addHistoricMessage(it) }
+        style.addMessage(message)
+        return style
     }
 
     /**
