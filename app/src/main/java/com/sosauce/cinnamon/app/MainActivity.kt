@@ -1,7 +1,10 @@
 package com.sosauce.cinnamon.app
 
+import android.Manifest
 import android.content.Intent
 import android.content.IntentSender
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,6 +44,18 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         bindAppLockSecureFlag(appLockManager)
+
+        // The app used to leave this to the system, which left the floating and lock screen
+        // notifications off on some devices. Asking here gets them turned on with the permission.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATIONS_REQUEST_CODE
+            )
+        }
 
 
         setContent {
@@ -125,4 +140,7 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private companion object {
+        const val NOTIFICATIONS_REQUEST_CODE = 1
+    }
 }
