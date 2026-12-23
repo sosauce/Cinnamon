@@ -1,6 +1,7 @@
 package com.sosauce.cinnamon.core.system.receivers
 
 import android.content.BroadcastReceiver
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony.Sms
@@ -10,7 +11,6 @@ import com.sosauce.cinnamon.core.telephony.message.CuteTelephonyManager
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
@@ -41,7 +41,7 @@ class SmsReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 val archived = userPreferences.archivedConversations.first()
                 val threadId = address.getThreadIdOrCreate(context)
-                cuteTelephonyManager.saveSmsToDevice(
+                val sms = cuteTelephonyManager.saveSmsToDevice(
                     address = address,
                     message = message,
                     messageType = Sms.MESSAGE_TYPE_INBOX,
@@ -52,6 +52,7 @@ class SmsReceiver : BroadcastReceiver(), KoinComponent {
                 messagesNotificationManager.sendOrAppendMessageNotification(
                     threadId = threadId,
                     message = message,
+                    messageId = sms?.let { ContentUris.parseId(it) } ?: Long.MIN_VALUE,
                     number = address
                 )
             } finally {

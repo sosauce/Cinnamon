@@ -19,6 +19,7 @@ import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.DefaultTabOption
 import com.sosauce.cinnamon.core.utils.MmsSize
+import com.sosauce.cinnamon.core.utils.NotificationAction
 import com.sosauce.cinnamon.core.utils.SwipeAction
 import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
 import kotlinx.coroutines.flow.first
@@ -44,6 +45,7 @@ data object PreferencesKeys {
     val SEND_GROUP_AS_MMS = booleanPreferencesKey("SEND_GROUP_AS_MMS")
     val ENABLE_DELIVERY_REPORTS = booleanPreferencesKey("ENABLE_DELIVERY_REPORTS")
     val MAX_MESSAGES_PER_NOTIFICATION = intPreferencesKey("MAX_MESSAGES_PER_NOTIFICATION")
+    val NOTIFICATION_ACTIONS = stringSetPreferencesKey("NOTIFICATION_ACTIONS")
     val DEFAULT_TAB = intPreferencesKey("DEFAULT_TAB")
 
     val CALL_CONFIRMATION_MODE = stringPreferencesKey("call_confirmation_mode")
@@ -130,6 +132,13 @@ fun rememberSendLongAsMms() = rememberPreference(PreferencesKeys.SEND_LONG_AS_MM
 @Composable
 fun rememberMaxMessagesPerNotification() =
     rememberPreference(PreferencesKeys.MAX_MESSAGES_PER_NOTIFICATION, 7)
+
+@Composable
+fun rememberNotificationActions() =
+    rememberPreference(
+        PreferencesKeys.NOTIFICATION_ACTIONS,
+        NotificationAction.DEFAULT.map { it.name }.toSet()
+    )
 
 
 @Composable

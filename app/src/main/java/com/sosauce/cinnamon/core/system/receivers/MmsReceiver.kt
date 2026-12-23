@@ -36,7 +36,7 @@ class MmsReceiver : MmsReceivedReceiver(), KoinComponent {
             )?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getLong(1) else null
             } ?: return@launch
-            val (mmsId, threadId) = mms
+            val [mmsId, threadId] = mms
 
             val archiveConversations = userPreferences.archivedConversations.first()
 
@@ -104,7 +104,9 @@ class MmsReceiver : MmsReceivedReceiver(), KoinComponent {
                 threadId = threadId,
                 message = body,
                 number = sender,
-                imageUri = imageUri
+                imageUri = imageUri,
+                messageId = mmsId,
+                isSms = false
             )
         }
     }

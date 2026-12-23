@@ -816,6 +816,18 @@ class MessagesRepository(
         )
     }
 
+    suspend fun deleteSmsFromId(id: Long) = withContext(Dispatchers.IO) {
+        context.contentResolver.delete(
+            ContentUris.withAppendedId(Sms.CONTENT_URI, id), null, null
+        )
+    }
+
+    suspend fun deleteMmsFromId(id: Long) = withContext(Dispatchers.IO) {
+        context.contentResolver.delete(
+            ContentUris.withAppendedId(Mms.CONTENT_URI, id), null, null
+        )
+    }
+
     suspend fun deleteMessages(messages: List<CuteMessage>) = withContext(Dispatchers.IO) {
 
         val smsOps = ArrayList<ContentProviderOperation>()

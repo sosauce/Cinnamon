@@ -26,6 +26,7 @@ import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ENABLE_T9_DIALING
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.GROUP_SUBSEQUENT_CALLS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.LAST_CRASH_LOG
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.MAX_MESSAGES_PER_NOTIFICATION
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.NOTIFICATION_ACTIONS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.PINNED_CONVOS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SEARCH_MESSAGE_CONTENT
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SEND_GROUP_AS_MMS
@@ -36,6 +37,8 @@ import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SORT_CONVERSATIONS_AS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SORT_LOGS_ASCENDING
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SPEED_DIALS
 import com.sosauce.cinnamon.core.utils.copyMutate
+import com.sosauce.cinnamon.core.utils.MAX_NOTIFICATION_ACTIONS
+import com.sosauce.cinnamon.core.utils.NotificationAction
 import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -73,6 +76,15 @@ class UserPreferences(
 
     val maxMessagesPerNotification = context.dataStore.data.map {
         it[MAX_MESSAGES_PER_NOTIFICATION] ?: 7
+    }
+
+    val notificationActions = context.dataStore.data.map { preferences ->
+        val saved = preferences[NOTIFICATION_ACTIONS]
+            ?: NotificationAction.DEFAULT.map { it.name }.toSet()
+        NotificationAction.entries
+            .filter { it.name in saved }
+            .take(MAX_NOTIFICATION_ACTIONS)
+            .toSet()
     }
 
 
@@ -116,6 +128,13 @@ class UserPreferences(
             }
 
             it[ARCHIVED_CONVOS] = newArchived
+        }
+    }
+
+
+    suspend fun archiveThreads(threadIds: List<Long>) {
+        context.dataStore.edit {
+            it[ARCHIVED_CONVOS] = (it[ARCHIVED_CONVOS] ?: emptySet()) + threadIds.map(Long::toString)
         }
     }
 

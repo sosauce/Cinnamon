@@ -359,6 +359,9 @@
     <string name="notifications">Notifications</string>
     <string name="messages_per_notification">Messages per notification</string>
     <string name="messages_per_notification_desc">How many messages from a conversation a notification keeps before dropping the oldest</string>
+    <string name="notification_actions">Notification actions</string>
+    <string name="notification_actions_desc">Up to 3 actions can be shown on a message notification</string>
+    <string name="copy_code_label">Copy code</string>
     <string name="unread_count_overflow">99+</string>
     <string name="search">Search</string>
     <string name="search_conversation">Search conversation</string>

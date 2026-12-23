@@ -20,17 +20,22 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
-import androidx.core.net.toUri
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.MainActivity
 import com.sosauce.cinnamon.core.NumberLookup
 import com.sosauce.cinnamon.core.datastore.UserPreferences
+import com.sosauce.cinnamon.core.system.receivers.ArchiveThreadReceiver
 import com.sosauce.cinnamon.core.system.receivers.CopyOtpReceiver
+import com.sosauce.cinnamon.core.system.receivers.DeleteMessageReceiver
 import com.sosauce.cinnamon.core.system.receivers.MarkAsReadReceiver
 import com.sosauce.cinnamon.core.system.receivers.MessageReplyReceiver
 import com.sosauce.cinnamon.core.utils.CuteIntents
+import com.sosauce.cinnamon.core.utils.IS_SMS
+import com.sosauce.cinnamon.core.utils.MESSAGE_ID
+import com.sosauce.cinnamon.core.utils.NotificationAction
 import com.sosauce.cinnamon.core.utils.RESULT_KEY
 import com.sosauce.cinnamon.core.utils.THREAD_ID
+import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.utils.getAddressFromThreadId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -70,17 +75,24 @@ class MessageNotificationManager(
         val messageStyle =
             NotificationCompat.MessagingStyle.Message(message, System.currentTimeMillis(), person)
 
-        threadIdAsNotif?.let { notification ->
-            val activeStyle = NotificationCompat.MessagingStyle
-                .extractMessagingStyleFromNotification(notification.notification)
-                ?.addMessage(messageStyle)
-            notificationManager.notify(
-                threadId.toInt(),
-                messageNotificationBuilder(threadId, activeStyle)
-                    .build()
-            )
-        }
         scope.launch {
+            val maxMessages = userPreferences.maxMessagesPerNotification.first()
+            val actions = userPreferences.notificationActions.first()
+            threadIdAsNotif?.let { notification ->
+                val activeStyle = NotificationCompat.MessagingStyle
+                    .extractMessagingStyleFromNotification(notification.notification)
+                    ?.let { style ->
+                        NotificationCompat.MessagingStyle(style.user).also { capped ->
+                            style.messages.takeLast(maxMessages - 1).forEach(capped::addMessage)
+                            capped.addMessage(messageStyle)
+                        }
+                    }
+                notificationManager.notify(
+                    threadId.toInt(),
+                    messageNotificationBuilder(threadId, activeStyle, actions, isSms = true, messageId = 0)
+                        .build()
+                )
+            }
             cuteTelephonyManager.sendMessage(
                 addresses = listOf(threadId.getAddressFromThreadId(context)),
                 message = message,
@@ -93,13 +105,15 @@ class MessageNotificationManager(
         threadId: Long,
         message: String,
         number: String?,
+        messageId: Long,
+        isSms: Boolean = true,
         imageUri: Uri? = null
     ) {
 
         if (ActiveThreadId.threadId == threadId) return
 
         val contactName = number?.let { numberLookup.fetchContactDisplayName(it) }
-        val name = contactName ?: number ?: context.getString(R.string.unknown)
+        val name = contactName ?: number?.beautifyNumber() ?: context.getString(R.string.unknown)
         val personIcon = number?.let { numberLookup.fetchPersonIcon(it) }
             ?: placeholderPersonIcon(contactName)
 
@@ -136,6 +150,7 @@ class MessageNotificationManager(
         )
 
         val appLockEnabled = userPreferences.appLockEnabled.first()
+        val notificationActions = userPreferences.notificationActions.first()
 
         // app lock disables certain things about message notif
         if (appLockEnabled) {
@@ -204,15 +219,14 @@ class MessageNotificationManager(
 
             notificationManager.notify(
                 threadId.toInt(),
-                messageNotificationBuilder(threadId, activeStyle, otp)
+                messageNotificationBuilder(threadId, activeStyle, notificationActions, otp, messageId, isSms)
                     .setContentIntent(pendingIntent)
                     .setAutoCancel(true)
                     .build()
             )
         } ?: notificationManager.notify(
             threadId.toInt(),
-            messageNotificationBuilder(threadId, notificationStyle, otp)
-                .addAction(markAsReadAction(threadId))
+            messageNotificationBuilder(threadId, notificationStyle, notificationActions, otp, messageId, isSms)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
                 .build()
@@ -220,14 +234,18 @@ class MessageNotificationManager(
     }
 
     /**
-     * What every message notification has in common, including its reply action
+     * What every message notification has in common, including its actions
      */
     private fun messageNotificationBuilder(
         threadId: Long,
         style: NotificationCompat.Style?,
-        otp: String? = null
+        actions: Set<NotificationAction>,
+        otp: String? = null,
+        messageId: Long,
+        isSms: Boolean
     ): NotificationCompat.Builder {
-        return NotificationCompat.Builder(context, INCOMING_MESSAGES_CHANNEL_ID)
+        val messageCount = (style as? NotificationCompat.MessagingStyle)?.messages?.size ?: 0
+        val builder = NotificationCompat.Builder(context, INCOMING_MESSAGES_CHANNEL_ID)
             .setContentIntent(contentIntent)
             .setChannelId(INCOMING_MESSAGES_CHANNEL_ID)
             .setSmallIcon(R.drawable.app_icon)
@@ -235,8 +253,14 @@ class MessageNotificationManager(
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setShortcutId(conversationId(threadId))
             .setStyle(style)
-            .addAction(replyAction(threadId))
-            .apply { otp?.let { addAction(copyOtpAction(threadId, it)) } }
+
+        if (NotificationAction.REPLY in actions) builder.addAction(replyAction(threadId))
+        if (NotificationAction.MARK_AS_READ in actions) builder.addAction(markAsReadAction(threadId))
+        if (NotificationAction.COPY_CODE in actions) otp?.let { builder.addAction(copyOtpAction(threadId, it)) }
+        if (NotificationAction.DELETE in actions && messageCount == 1) builder.addAction(deleteAction(threadId, messageId, isSms))
+        if (NotificationAction.ARCHIVE in actions) builder.addAction(archiveAction(threadId))
+
+        return builder
     }
 
     private fun copyOtpAction(
@@ -297,6 +321,42 @@ class MessageNotificationManager(
             0,
             context.getString(R.string.mark_as_read),
             readPendingIntent
+        ).build()
+    }
+
+    private fun deleteAction(
+        threadId: Long,
+        messageId: Long,
+        isSms: Boolean
+    ): NotificationCompat.Action {
+        val deleteIntent = Intent(context, DeleteMessageReceiver::class.java).apply {
+            putExtra(THREAD_ID, threadId)
+            putExtra(MESSAGE_ID, messageId)
+            putExtra(IS_SMS, isSms)
+        }
+        val deletePendingIntent =
+            PendingIntent.getBroadcast(context, threadId.toInt(), deleteIntent, flag)
+
+        return NotificationCompat.Action.Builder(
+            0,
+            context.getString(R.string.delete),
+            deletePendingIntent
+        ).build()
+    }
+
+    private fun archiveAction(
+        threadId: Long
+    ): NotificationCompat.Action {
+        val archiveIntent = Intent(context, ArchiveThreadReceiver::class.java).apply {
+            putExtra(THREAD_ID, threadId)
+        }
+        val archivePendingIntent =
+            PendingIntent.getBroadcast(context, threadId.toInt(), archiveIntent, flag)
+
+        return NotificationCompat.Action.Builder(
+            0,
+            context.getString(R.string.archive),
+            archivePendingIntent
         ).build()
     }
 
