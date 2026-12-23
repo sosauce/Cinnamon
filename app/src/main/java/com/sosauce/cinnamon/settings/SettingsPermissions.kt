@@ -5,6 +5,7 @@ package com.sosauce.cinnamon.settings
 import android.app.role.RoleManager
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -111,17 +112,17 @@ fun SettingsPermissions() {
     ) {
         SettingsGroup(title = stringResource(R.string.default_apps)) {
             DefaultAppItem(
-                icon = R.drawable.phone_filled,
+                icon = R.drawable.phone,
                 title = stringResource(R.string.default_dialer_app),
                 description = stringResource(R.string.default_dialer_desc),
                 isDefault = isDefaultDialer,
                 defaultLabel = stringResource(R.string.is_default_dialer),
                 actionLabel = stringResource(R.string.set_as_default_dialer),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                onContainer = MaterialTheme.colorScheme.onPrimaryContainer,
+                container = MaterialTheme.colorScheme.primary,
+                onContainer = MaterialTheme.colorScheme.onPrimary,
                 action = MaterialTheme.colorScheme.primary,
                 onAction = MaterialTheme.colorScheme.onPrimary,
-                badgeShape = MaterialShapes.Cookie9Sided.toShape(),
+                badgeShape =MaterialShapes.Cookie9Sided.toShape(),
                 onClick = {
                     val roleIntent = context.createDefaultDialerIntent()
                     if (roleIntent.action != null && roleIntent.action!!.isNotEmpty()) {
@@ -146,17 +147,17 @@ fun SettingsPermissions() {
                 }
             )
             DefaultAppItem(
-                icon = R.drawable.messages_filled,
+                icon = R.drawable.message_rounded,
                 title = stringResource(R.string.default_sms_app),
                 description = stringResource(R.string.default_sms_desc),
                 isDefault = isDefaultSms,
                 defaultLabel = stringResource(R.string.is_default_sms),
                 actionLabel = stringResource(R.string.set_as_sms_app),
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                onContainer = MaterialTheme.colorScheme.onTertiaryContainer,
+                container = MaterialTheme.colorScheme.tertiary,
+                onContainer = MaterialTheme.colorScheme.onTertiary,
                 action = MaterialTheme.colorScheme.tertiary,
                 onAction = MaterialTheme.colorScheme.onTertiary,
-                badgeShape = MaterialShapes.Clover4Leaf.toShape(),
+                badgeShape = MaterialShapes.Cookie9Sided.toShape(),
                 onClick = {
                     val intent = context.createDefaultSmsIntent()
                     if (intent.action?.isNotEmpty() == true) {
@@ -164,6 +165,7 @@ fun SettingsPermissions() {
                     }
                 }
             )
+            NotificationSettingsItem()
         }
         Text(
             text = stringResource(R.string.full_screen_calls_tip),
@@ -200,29 +202,14 @@ private fun DefaultAppItem(
     )
 
     SettingsItem {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            SettingsIconBadge(
-                icon = icon,
-                containerColor = badgeContainer,
-                contentColor = badgeContent,
-                shape = badgeShape
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMediumEmphasized
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        SettingsItemHeader(
+            icon = icon,
+            title = title,
+            description = description,
+            badgeContainer = badgeContainer,
+            badgeContent = badgeContent,
+            badgeShape = badgeShape
+        )
         AnimatedContent(
             targetState = isDefault,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -271,6 +258,78 @@ private fun DefaultAppItem(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsItem() {
+    val context = LocalContext.current
+
+    SettingsItem {
+        SettingsItemHeader(
+            icon = R.drawable.notification_settings,
+            title = stringResource(R.string.notifications),
+            description = stringResource(R.string.notifications_desc),
+            badgeContainer = MaterialTheme.colorScheme.secondary,
+            badgeContent = MaterialTheme.colorScheme.onSecondary,
+            badgeShape = MaterialShapes.Cookie9Sided.toShape()
+        )
+        Button(
+            onClick = {
+                context.safeStartActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                )
+            },
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.open_notification_settings),
+                style = MaterialTheme.typography.labelLargeEmphasized
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsItemHeader(
+    @DrawableRes icon: Int,
+    title: String,
+    description: String,
+    badgeContainer: Color,
+    badgeContent: Color,
+    badgeShape: Shape
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        SettingsIconBadge(
+            icon = icon,
+            containerColor = badgeContainer,
+            contentColor = badgeContent,
+            shape = badgeShape
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMediumEmphasized
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

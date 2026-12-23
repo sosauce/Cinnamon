@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +51,8 @@ fun SetupStep(
     shape: RoundedPolygon,
     buttonText: String,
     onClick: () -> Unit,
-    onSkip: (() -> Unit)? = null
+    onSkip: (() -> Unit)? = null,
+    @StringRes skipText: Int = R.string.skip_for_now
 ) {
     val isLandscape = rememberIsLandscape()
 
@@ -78,6 +80,7 @@ fun SetupStep(
                 text = buttonText,
                 onClick = onClick,
                 onSkip = onSkip,
+                skipText = skipText,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -100,7 +103,8 @@ fun SetupStep(
                 icon = icon,
                 text = buttonText,
                 onClick = onClick,
-                onSkip = onSkip
+                onSkip = onSkip,
+                skipText = skipText
             )
         }
     }
@@ -108,6 +112,7 @@ fun SetupStep(
 
 /**
  * @param onSkip shows a skip button under the main one when provided
+ * @param skipText label of the skip button
  */
 @Composable
 private fun SetupButtons(
@@ -115,6 +120,7 @@ private fun SetupButtons(
     text: String,
     onClick: () -> Unit,
     onSkip: (() -> Unit)?,
+    @StringRes skipText: Int,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -149,7 +155,7 @@ private fun SetupButtons(
                 shapes = ButtonDefaults.shapes()
             ) {
                 Text(
-                    text = stringResource(R.string.skip_for_now),
+                    text = stringResource(skipText),
                     style = MaterialTheme.typography.labelLargeEmphasized
                 )
             }

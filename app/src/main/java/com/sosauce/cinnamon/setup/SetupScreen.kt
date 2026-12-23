@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.HOW_TO_ENABLE_RESTRCITED_PERMS
 
-private const val StepCount = 2
+private const val StepCount = 3
 
 @Composable
 fun SetupScreen(
@@ -110,9 +110,11 @@ fun SetupScreen(
                     )
 
                     1 -> SetupDefaultDialerScreen(
-                        onNext = onGotoApp,
-                        onSkip = onGotoApp
+                        onNext = { setupProgress = 2 },
+                        onSkip = { setupProgress = 2 }
                     )
+
+                    2 -> SetupNotificationsScreen(onFinish = onGotoApp)
                 }
             }
         }
