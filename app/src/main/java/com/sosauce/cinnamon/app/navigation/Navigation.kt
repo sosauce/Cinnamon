@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.retain.RetainedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,7 +38,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberInitialScreenBlocking
-import com.sosauce.cinnamon.core.ui.ChatColor
+import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.core.ui.components.dialogs.CallConfirmationDialog
 import com.sosauce.cinnamon.core.ui.components.dialogs.SimPickerDialog
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainTabs
@@ -372,31 +371,29 @@ fun Nav(
                             }
                         }
 
-                        RetainedEffect(state.settings.color) {
-                            ChatColor.color = state.settings.color
-                            onRetire { ChatColor.color = null }
-                        }
-                        CallConfirmationDialog(viewModel.callConfirmation)
-                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
-                        simPicker?.let { picker ->
-                            SimPickerDialog(
-                                state = picker,
-                                onPickSim = { viewModel.handleConversationActions(ConversationActions.PickSim(it)) },
-                                onDismissRequest = { viewModel.handleConversationActions(ConversationActions.DismissSimPicker) }
+                        CinnamonTheme(seedColorOverride = state.settings.color) {
+                            CallConfirmationDialog(viewModel.callConfirmation)
+                            val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                            simPicker?.let { picker ->
+                                SimPickerDialog(
+                                    state = picker,
+                                    onPickSim = { viewModel.handleConversationActions(ConversationActions.PickSim(it)) },
+                                    onDismissRequest = { viewModel.handleConversationActions(ConversationActions.DismissSimPicker) }
+                                )
+                            }
+
+                            ConversationDetailsScreen(
+                                state = state,
+                                messages = messages,
+                                searchTextFieldState = viewModel.searchTextFieldState,
+                                prefilledMessage = key.prefilledMessage,
+                                onNavigateUp = backStack::navigateBack,
+                                onNavigate = backStack::navigate,
+                                onDeleteConversation = viewModel::deleteConversation,
+                                onHandleConversationSettingsActions = viewModel::handleConversationSettingsActions,
+                                onHandleConversationActions = viewModel::handleConversationActions
                             )
                         }
-
-                        ConversationDetailsScreen(
-                            state = state,
-                            messages = messages,
-                            searchTextFieldState = viewModel.searchTextFieldState,
-                            prefilledMessage = key.prefilledMessage,
-                            onNavigateUp = backStack::navigateBack,
-                            onNavigate = backStack::navigate,
-                            onDeleteConversation = viewModel::deleteConversation,
-                            onHandleConversationSettingsActions = viewModel::handleConversationSettingsActions,
-                            onHandleConversationActions = viewModel::handleConversationActions
-                        )
 
                     }
 

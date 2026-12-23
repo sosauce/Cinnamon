@@ -11,6 +11,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -26,6 +27,7 @@ import com.sosauce.cinnamon.core.utils.toPaletteStyle
 
 @Composable
 fun CinnamonTheme(
+    seedColorOverride: Color? = null,
     content: @Composable () -> Unit
 ) {
 
@@ -47,7 +49,7 @@ fun CinnamonTheme(
     )
 
     val state = rememberDynamicMaterialThemeState(
-        seedColor = ChatColor.color ?: seedColor,
+        seedColor = seedColorOverride ?: seedColor,
         isDark = isDark,
         isAmoled = theme == CuteTheme.AMOLED,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
