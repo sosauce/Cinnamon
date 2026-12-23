@@ -43,6 +43,7 @@ data object PreferencesKeys {
     val SHOW_CHAR_COUNT = booleanPreferencesKey("DISPLAY_CHAR_COUNT")
     val SEND_GROUP_AS_MMS = booleanPreferencesKey("SEND_GROUP_AS_MMS")
     val ENABLE_DELIVERY_REPORTS = booleanPreferencesKey("ENABLE_DELIVERY_REPORTS")
+    val MAX_MESSAGES_PER_NOTIFICATION = intPreferencesKey("MAX_MESSAGES_PER_NOTIFICATION")
     val DEFAULT_TAB = intPreferencesKey("DEFAULT_TAB")
 
     val CALL_CONFIRMATION_MODE = stringPreferencesKey("call_confirmation_mode")
@@ -125,6 +126,10 @@ fun rememberEnableDeliveryReports() =
 
 @Composable
 fun rememberSendLongAsMms() = rememberPreference(PreferencesKeys.SEND_LONG_AS_MMS, false)
+
+@Composable
+fun rememberMaxMessagesPerNotification() =
+    rememberPreference(PreferencesKeys.MAX_MESSAGES_PER_NOTIFICATION, 7)
 
 
 @Composable

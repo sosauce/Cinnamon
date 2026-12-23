@@ -12,6 +12,7 @@ import com.sosauce.cinnamon.core.datastore.rememberConversationSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberDefaultMessagesSim
 import com.sosauce.cinnamon.core.datastore.rememberEnableDeliveryReports
 import com.sosauce.cinnamon.core.datastore.rememberEnablePinchToZoom
+import com.sosauce.cinnamon.core.datastore.rememberMaxMessagesPerNotification
 import com.sosauce.cinnamon.core.datastore.rememberSearchMessageContent
 import com.sosauce.cinnamon.core.datastore.rememberSendGroupAsMms
 import com.sosauce.cinnamon.core.datastore.rememberSendLongAsMms
@@ -24,6 +25,7 @@ import com.sosauce.cinnamon.settings.components.SimSelector
 import com.sosauce.nekobites.components.settings.SettingsEmptyState
 import com.sosauce.nekobites.components.settings.SettingsGroup
 import com.sosauce.nekobites.components.settings.SettingsPicker
+import com.sosauce.nekobites.components.settings.SettingsStepper
 import com.sosauce.nekobites.components.settings.SettingsSwitch
 import org.koin.androidx.compose.koinViewModel
 
@@ -38,6 +40,7 @@ fun SettingsMessages() {
     var showCharCount by rememberShowCharCount()
     var pinchToZoom by rememberEnablePinchToZoom()
     var searchMessageContent by rememberSearchMessageContent()
+    var maxMessagesPerNotification by rememberMaxMessagesPerNotification()
     val sims = remember { simsViewModel.fetchSims() }
     var swipeRight by rememberConversationSwipeRight()
     var swipeLeft by rememberConversationSwipeLeft()
@@ -80,6 +83,16 @@ fun SettingsMessages() {
             description = stringResource(R.string.search_message_content_desc),
             checked = searchMessageContent,
             onCheckedChange = { searchMessageContent = !searchMessageContent }
+        )
+    }
+
+    SettingsGroup(title = stringResource(R.string.notifications)) {
+        SettingsStepper(
+            title = stringResource(R.string.messages_per_notification),
+            description = stringResource(R.string.messages_per_notification_desc),
+            value = maxMessagesPerNotification,
+            range = 1..15,
+            onValueChange = { maxMessagesPerNotification = it }
         )
     }
 

@@ -357,6 +357,8 @@
     <string name="view_contact">View contact</string>
     <string name="delete_conversation">Delete conversation</string>
     <string name="notifications">Notifications</string>
+    <string name="messages_per_notification">Messages per notification</string>
+    <string name="messages_per_notification_desc">How many messages from a conversation a notification keeps before dropping the oldest</string>
     <string name="unread_count_overflow">99+</string>
     <string name="search">Search</string>
     <string name="search_conversation">Search conversation</string>

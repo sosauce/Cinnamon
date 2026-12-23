@@ -192,9 +192,15 @@ class MessageNotificationManager(
         threadIdAsNotif
             ?.takeUnless { it.notification.extras.getBoolean(EXTRA_CONTENT_HIDDEN) }
             ?.let { notification ->
+            val maxMessages = userPreferences.maxMessagesPerNotification.first()
             val activeStyle =
                 NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification.notification)
-                    ?.addMessage(receivedMessage)
+                    ?.let { style ->
+                        NotificationCompat.MessagingStyle(style.user).also { capped ->
+                            style.messages.takeLast(maxMessages - 1).forEach(capped::addMessage)
+                            capped.addMessage(receivedMessage)
+                        }
+                    }
 
             notificationManager.notify(
                 threadId.toInt(),

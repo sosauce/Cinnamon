@@ -25,6 +25,7 @@ import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ENABLE_DELIVERY_REPOR
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ENABLE_T9_DIALING
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.GROUP_SUBSEQUENT_CALLS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.LAST_CRASH_LOG
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.MAX_MESSAGES_PER_NOTIFICATION
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.PINNED_CONVOS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SEARCH_MESSAGE_CONTENT
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.SEND_GROUP_AS_MMS
@@ -68,6 +69,10 @@ class UserPreferences(
 
     val enableDeliveryReports = context.dataStore.data.map {
         it[ENABLE_DELIVERY_REPORTS] ?: false
+    }
+
+    val maxMessagesPerNotification = context.dataStore.data.map {
+        it[MAX_MESSAGES_PER_NOTIFICATION] ?: 7
     }
 
 
