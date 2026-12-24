@@ -20,11 +20,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,7 +41,8 @@ fun CuteHero(
     description: String,
     modifier: Modifier = Modifier,
     shape: RoundedPolygon = MaterialShapes.Cookie12Sided,
-    size: Dp = 200.dp
+    size: Dp = 200.dp,
+    backgroundColor: Color = MaterialTheme.colorScheme.primaryContainer
 ) {
     val colors = MaterialTheme.colorScheme
     val transition = rememberInfiniteTransition()
@@ -61,12 +64,12 @@ fun CuteHero(
                 Modifier
                     .size(size)
                     .graphicsLayer { rotationZ = spin }
-                    .background(colors.primaryContainer, shape.toShape())
+                    .background(backgroundColor, shape.toShape())
             )
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = colors.onPrimaryContainer,
+                tint = contentColorFor(backgroundColor),
                 modifier = Modifier.size(size * 0.4f)
             )
         }

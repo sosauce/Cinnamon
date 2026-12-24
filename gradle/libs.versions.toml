@@ -19,13 +19,13 @@ koinAndroidxStartup = "4.2.2"
 kotlin = "2.5.0"
 coreKtx = "1.20.0"
 lifecycleRuntimeKtx = "2.11.1"
-activityCompose = "1.13.0"
+activityCompose = "1.13.1"
 composeBom = "2026.12.00"
 kotlinxSerializationJson = "1.13.0"
 lottieCompose = "6.7.1"
 materialKolor = "5.0.1"
-media3Exoplayer = "1.11.1"
-media3UiCompose = "1.11.1"
+media3Exoplayer = "1.11.2"
+media3UiCompose = "1.11.2"
 nekobites = "1.2.0"
 pagingCompose = "3.5.3"
 serialization = "2.5.0"
@@ -43,6 +43,10 @@ sweetselectCompose = "1.0.1"
 workRuntimeKtx = "2.12.0"
 zoomable = "2.17.0"
 exifinterface = "1.4.2"
+
+# R8 pinned ahead of the one bundled with AGP: R8 9.5.29 (AGP 9.5.3) gave different dex output on
+# identical inputs, which broke F-Droid's reproducible build. DO NOT BUMP
+r8 = "9.6.1"
 
 
 
@@ -93,6 +97,7 @@ squircle-shape = { module = "com.stoyanvuchev:squircle-shape", version.ref = "sq
 sweetselect-compose = { module = "io.github.sosauce:sweetselect-compose", version.ref = "sweetselectCompose" }
 zoomable = { module = "net.engawapg.lib:zoomable", version.ref = "zoomable" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
+r8 = { module = "com.android.tools:r8", version.ref = "r8" }
 
 
 

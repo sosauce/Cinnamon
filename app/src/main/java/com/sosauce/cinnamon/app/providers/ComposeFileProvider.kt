@@ -8,6 +8,14 @@ import java.io.File
 
 class ComposeFileProvider : FileProvider(R.xml.file_paths) {
     companion object {
+        fun getUri(context: Context, file: File): Uri {
+            return getUriForFile(
+                context,
+                context.packageName + ".fileprovider",
+                file,
+            )
+        }
+
         fun getImageUri(context: Context): Uri {
             val directory = File(context.cacheDir, "images")
             directory.mkdirs()

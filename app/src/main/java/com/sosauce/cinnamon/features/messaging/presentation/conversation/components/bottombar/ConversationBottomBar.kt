@@ -2,6 +2,8 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.telephony.SmsMessage
 import android.widget.Toast
@@ -19,6 +21,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -31,6 +34,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -102,8 +106,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -128,7 +134,8 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-
+import androidx.compose.animation.SizeTransform
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun ConversationBottomBar(
@@ -142,86 +149,63 @@ fun ConversationBottomBar(
         parameters = { parametersOf(state.threadId, prefilledMessage) }
     )
     val bottomBarState by viewModel.state.collectAsStateWithLifecycle()
-
     val context = LocalContext.current
     val resources = LocalResources.current
-    val showCharCount by rememberShowCharCount()
     val haptics = LocalHapticFeedback.current
+    val voiceRecorder = rememberVoiceRecorder()
 
     var showSchedulerDialog by remember { mutableStateOf(false) }
-    var isActionPickerExpanded by remember { mutableStateOf(false) }
-    var cameraPicture by remember { mutableStateOf<Uri?>(null) }
+    var isPickerExpanded by remember { mutableStateOf(false) }
 
-
-    val scope = rememberCoroutineScope()
-    val addAttachmentsIfNotTooLarge: (List<Uri>) -> Unit = { uris ->
-        scope.launch {
-            val (tooLarge, sendable) = uris.partition { viewModel.isTooLargeForMms(it) }
-            if (tooLarge.isNotEmpty()) {
-                val error = resources.getQuantityString(
-                    R.plurals.plural_files_too_large_mms,
-                    tooLarge.count(),
-                    tooLarge.count()
-                )
-                Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
-            }
-            viewModel.addAttachments(sendable)
+    val attachmentOptions = rememberAttachmentOptions(
+        viewModel = viewModel,
+        onPicked = { isPickerExpanded = false },
+        onSchedule = {
+            if (bottomBarState.attachments.isEmpty()) showSchedulerDialog = true
         }
-    }
-
-    val mediaSelector =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-            addAttachmentsIfNotTooLarge(uris)
-        }
-    val systemCameraLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) {
-            val uri = cameraPicture ?: return@rememberLauncherForActivityResult
-            viewModel.addAttachments(listOf(uri))
-            cameraPicture = null
-        }
-    val documentsLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-            addAttachmentsIfNotTooLarge(uris)
-        }
-    val attachmentOptions = listOf(
-        MoreOptions(
-            onClick = {
-                isActionPickerExpanded = false
-                val uri = ComposeFileProvider.getImageUri(context)
-                cameraPicture = uri
-                systemCameraLauncher.launch(uri)
-            },
-            icon = R.drawable.camera,
-            text = R.string.camera
-        ),
-        MoreOptions(
-            onClick = {
-                mediaSelector.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
-                isActionPickerExpanded = false
-            },
-            icon = R.drawable.gallery,
-            text = R.string.gallery
-        ),
-        MoreOptions(
-            onClick = {
-                documentsLauncher.launch(arrayOf("*/*"))
-                isActionPickerExpanded = false
-            },
-            icon = R.drawable.attach_file,
-            text = R.string.attach_file
-        ),
-        MoreOptions(
-            onClick = {
-                if (bottomBarState.attachments.isEmpty()) showSchedulerDialog = true
-                isActionPickerExpanded = false
-            },
-            icon = R.drawable.schedule,
-            text = R.string.schedule_message
-        )
     )
+
+    fun send() {
+        val clip = voiceRecorder.preview
+        val message = bottomBarState.message
+        val attachments = clip?.let { listOf(it.uri) } ?: bottomBarState.attachments
+        val sendAt = bottomBarState.scheduledTime
+        val addresses = state.participants.fastMap { it.rawNumber }
+
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        onHandleConversationActions(
+            if (clip == null && sendAt != null && attachments.isEmpty()) {
+                ConversationActions.ScheduleMessage(
+                    ScheduledMessageEntity(
+                        threadId = state.threadId,
+                        addresses = addresses,
+                        message = message,
+                        sendAt = sendAt
+                    )
+                )
+            } else {
+                ConversationActions.SendMessage(
+                    addresses = addresses,
+                    message = message,
+                    attachments = attachments
+                )
+            }
+        )
+        if (clip != null) voiceRecorder.consumePreview()
+        viewModel.resetState()
+    }
 
     RetainedEffect(Unit) {
         onRetire { onSaveDraft(bottomBarState.message) }
+    }
+
+    LaunchedEffect(voiceRecorder.preview) {
+        val clip = voiceRecorder.preview ?: return@LaunchedEffect
+        if (viewModel.isTooLargeForMms(clip.uri)) {
+            val error = resources.getQuantityString(R.plurals.plural_files_too_large_mms, 1, 1)
+            Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+            voiceRecorder.discardPreview()
+        }
     }
 
     if (showSchedulerDialog) {
@@ -231,89 +215,272 @@ fun ConversationBottomBar(
         )
     }
 
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
+
     Column(
         modifier = Modifier
             .selfAlignHorizontally()
             .fillMaxWidth(0.95f)
     ) {
-        ScrollToBottomCookie(
-            listState = listState,
-            modifier = Modifier.align(Alignment.End)
-        )
-        ScheduledTimeBanner(
-            scheduledTime = bottomBarState.scheduledTime,
-            onRemoveScheduledTime = viewModel::removeScheduledTime
-        )
-        AttachmentsBox(
-            attachments = bottomBarState.attachments,
-            onRemoveAttachment = viewModel::removeAttachment
-        )
+        ScrollToBottomCookie(listState, Modifier.align(Alignment.End))
+        ScheduledTimeBanner(bottomBarState.scheduledTime, viewModel::removeScheduledTime)
+        AttachmentsBox(bottomBarState.attachments, viewModel::removeAttachment)
 
-        val containerColor = MaterialTheme.colorScheme.surfaceContainer
-
-        Column(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .imePadding()
                 .navigationBarsPadding()
                 .drawWithCache {
-                    val cornerRadius = (size.height / 2f).coerceAtMost(28.dp.toPx())
+                    val radius = (size.height / 2f).coerceAtMost(28.dp.toPx())
                     onDrawBehind {
-                        drawRoundRect(
-                            color = containerColor,
-                            size = size,
-                            cornerRadius = CornerRadius(cornerRadius),
-                        )
+                        drawRoundRect(color = containerColor, cornerRadius = CornerRadius(radius))
                     }
                 }
                 .padding(6.dp)
         ) {
-            Row(
-                modifier = Modifier.animateContentSize(),
-                verticalAlignment = Alignment.CenterVertically
+            AnimatedVisibility(
+                visible = !voiceRecorder.isRecording && voiceRecorder.preview == null,
+                enter = fadeIn() + scaleIn() + expandHorizontally(),
+                exit = fadeOut() + scaleOut() + shrinkHorizontally()
             ) {
                 AttachmentPicker(
-                    expanded = isActionPickerExpanded,
+                    expanded = isPickerExpanded,
                     options = attachmentOptions,
-                    onToggle = { isActionPickerExpanded = !isActionPickerExpanded }
-                )
-                MessageTextField(
-                    textFieldState = viewModel.textFieldState,
-                    message = bottomBarState.message,
-                    cornerRadius = 28.dp,
-                    showCharCount = showCharCount,
-                    modifier = Modifier.weight(1f)
-                )
-
-
-                SendButton(
-                    isScheduled = bottomBarState.scheduledTime != null,
-                    enabled = (bottomBarState.message.isNotEmpty() && bottomBarState.message.isNotBlank()) || bottomBarState.attachments.isNotEmpty(),
-                    onClick = send@{
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        if (bottomBarState.scheduledTime != null && bottomBarState.attachments.isEmpty()) {
-                            onHandleConversationActions(
-                                ConversationActions.ScheduleMessage(
-                                    ScheduledMessageEntity(
-                                        threadId = state.threadId,
-                                        addresses = state.participants.fastMap { it.rawNumber },
-                                        message = bottomBarState.message,
-                                        sendAt = bottomBarState.scheduledTime ?: return@send
-                                    )
-                                )
-                            )
-                        } else {
-                            onHandleConversationActions(
-                                ConversationActions.SendMessage(
-                                    addresses = state.participants.fastMap { it.rawNumber },
-                                    message = bottomBarState.message,
-                                    attachments = bottomBarState.attachments
-                                )
-                            )
-                        }
-                        viewModel.resetState()
-                    }
+                    onToggle = { isPickerExpanded = !isPickerExpanded }
                 )
             }
+
+            MessageArea(
+                voiceRecorder = voiceRecorder,
+                textFieldState = viewModel.textFieldState,
+                message = bottomBarState.message,
+                modifier = Modifier.weight(1f)
+            )
+
+            TrailingButton(
+                voiceRecorder = voiceRecorder,
+                hasContent = bottomBarState.message.isNotBlank() ||
+                        bottomBarState.attachments.isNotEmpty(),
+                isScheduled = bottomBarState.scheduledTime != null,
+                onRecordStart = { isPickerExpanded = false },
+                onSend = ::send
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberAttachmentOptions(
+    viewModel: BottomBarViewModel,
+    onPicked: () -> Unit,
+    onSchedule: () -> Unit
+): List<MoreOptions> {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var cameraPicture by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+    fun addIfNotTooLarge(uris: List<Uri>) {
+        scope.launch {
+            val [tooLarge, sendable] = uris.partition { viewModel.isTooLargeForMms(it) }
+            if (tooLarge.isNotEmpty()) {
+                val error = resources.getQuantityString(
+                    R.plurals.plural_files_too_large_mms, tooLarge.size, tooLarge.size
+                )
+                Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+            }
+            viewModel.addAttachments(sendable)
+        }
+    }
+
+    val media = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { addIfNotTooLarge(it) }
+    val camera = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) cameraPicture?.let { viewModel.addAttachments(listOf(it)) }
+        cameraPicture = null
+    }
+    val documents = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { addIfNotTooLarge(it) }
+
+    return listOf(
+        MoreOptions(
+            onClick = {
+                onPicked()
+                val uri = ComposeFileProvider.getImageUri(context)
+                cameraPicture = uri
+                camera.launch(uri)
+            },
+            icon = R.drawable.camera,
+            text = R.string.camera
+        ),
+        MoreOptions(
+            onClick = {
+                onPicked()
+                media.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
+            },
+            icon = R.drawable.gallery,
+            text = R.string.gallery
+        ),
+        MoreOptions(
+            onClick = {
+                onPicked()
+                documents.launch(arrayOf("*/*"))
+            },
+            icon = R.drawable.attach_file,
+            text = R.string.attach_file
+        ),
+        MoreOptions(
+            onClick = {
+                onPicked()
+                onSchedule()
+            },
+            icon = R.drawable.schedule,
+            text = R.string.schedule_message
+        )
+    )
+}
+
+@Composable
+private fun MessageArea(
+    voiceRecorder: VoiceRecorder,
+    textFieldState: TextFieldState,
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    val showCharCount by rememberShowCharCount()
+    val preview = voiceRecorder.preview
+    val mode = when {
+        preview != null -> VoiceMode.Preview(preview)
+        voiceRecorder.isRecording -> VoiceMode.Recording
+        else -> VoiceMode.Idle
+    }
+
+    AnimatedContent(
+        targetState = mode,
+        modifier = modifier,
+        transitionSpec = {
+            slideInVertically { it } + fadeIn() togetherWith slideOutVertically { it } + fadeOut()
+        }
+    ) { target ->
+        when (target) {
+            VoiceMode.Idle -> MessageTextField(
+                textFieldState = textFieldState,
+                message = message,
+                cornerRadius = 28.dp,
+                showCharCount = showCharCount
+            )
+
+            VoiceMode.Recording -> RecordingIndicator(
+                elapsedMs = { voiceRecorder.elapsedMs },
+                amplitudes = { voiceRecorder.amplitudes },
+                cancelArmed = voiceRecorder.isCancelArmed,
+                lockArmed = voiceRecorder.isLockArmed,
+                locked = voiceRecorder.isLocked
+            )
+
+            is VoiceMode.Preview -> VoicePreview(
+                clip = target.clip,
+                isPlaying = voiceRecorder.isPlaying,
+                positionMs = { voiceRecorder.playbackPositionMs },
+                onTogglePlayback = voiceRecorder::togglePlayback,
+                onDiscard = voiceRecorder::discardPreview
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrailingButton(
+    voiceRecorder: VoiceRecorder,
+    hasContent: Boolean,
+    isScheduled: Boolean,
+    onRecordStart: () -> Unit,
+    onSend: () -> Unit
+) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    var hasMicPermission by remember {
+        mutableStateOf(
+            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasMicPermission = granted
+        if (!granted) {
+            Toast.makeText(context, R.string.microphone_permission_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun confirm() = haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+
+    val hasPreview = voiceRecorder.preview != null
+    val action = when {
+        hasPreview -> TrailingAction.Send
+        voiceRecorder.isRecording ->
+            if (voiceRecorder.isLocked) TrailingAction.Stop else TrailingAction.Mic
+        hasContent || isScheduled -> TrailingAction.Send
+        else -> TrailingAction.Mic
+    }
+
+    AnimatedContent(
+        targetState = action,
+        transitionSpec = {
+            (scaleIn() + fadeIn() togetherWith scaleOut() + fadeOut())
+                .using(SizeTransform(clip = false))
+        }
+    ) { target ->
+        when (target) {
+            TrailingAction.Mic -> VoiceMicButton(
+                hasPermission = hasMicPermission,
+                isRecording = voiceRecorder.isRecording,
+                lockArmed = voiceRecorder.isLockArmed,
+                onRequestPermission = {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                onStart = {
+                    onRecordStart()
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    voiceRecorder.start()
+                },
+                onLockArmedChange = { armed ->
+                    if (armed) confirm()
+                    voiceRecorder.armLock(armed)
+                },
+                onCancelArmedChange = { armed ->
+                    if (armed) confirm()
+                    voiceRecorder.armCancel(armed)
+                },
+                onRelease = { canceled, lock ->
+                    when {
+                        canceled -> voiceRecorder.cancel()
+                        lock -> {
+                            confirm()
+                            voiceRecorder.lock()
+                        }
+                        else -> voiceRecorder.stop()
+                    }
+                }
+            )
+
+            TrailingAction.Stop -> StopRecordingButton(onClick = voiceRecorder::stop)
+
+            TrailingAction.Send -> SendButton(
+                isScheduled = isScheduled,
+                enabled = hasPreview || hasContent,
+                onClick = onSend
+            )
         }
     }
 }
@@ -649,6 +816,14 @@ data class MoreOptions(
     val text: Int,
     val tint: Color? = null
 )
+
+private sealed interface VoiceMode {
+    data object Idle : VoiceMode
+    data object Recording : VoiceMode
+    data class Preview(val clip: VoiceClip) : VoiceMode
+}
+
+private enum class TrailingAction { Mic, Stop, Send }
 
 @Composable
 fun Modifier.dashedBorder(

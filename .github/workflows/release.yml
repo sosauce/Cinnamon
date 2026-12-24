@@ -16,7 +16,7 @@
         - name: Set up JDK
           uses: actions/setup-java@v6
           with:
-            distribution: zulu
+            distribution: temurin
             java-version: 21
 
         - name: Extract versionName
